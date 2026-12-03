@@ -1,26 +1,625 @@
 @import "tailwindcss";
 
+/* ============================================================
+   githubWrap design system
+   Landing inherits the reference template's structure (Geist UI
+   text, 1440 container, monochrome tokens). The wrapped deck runs
+   on saturated per-slide gradients, so colour is scoped to tokens
+   rather than hardcoded in components.
+   ============================================================ */
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #0b0b10;
+  --foreground: #f6f6f8;
+  --muted: #9a9aa8;
+  --border: rgb(255 255 255 / 0.12);
+  --surface: #12121a;
+  --surface-2: #191922;
+
+  --wrap-ink: #0b0b10;
+  --grain-opacity: 0.16;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+
+  --font-sans: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-archivo), var(--font-outfit), sans-serif;
+
+  --breakpoint-xs: 26rem;
+
+  --radius-4xl: 2rem;
+  --radius-5xl: 2.75rem;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* ---------- slide gradients, one entry per story beat ---------- */
+
+@theme {
+  --slide-intro-a: #3a1d8f;
+  --slide-intro-b: #0b0b10;
+  --slide-commits-a: #ff5d3b;
+  --slide-commits-b: #ff1f6f;
+  --slide-stack-a: #12d6a0;
+  --slide-stack-b: #046a78;
+  --slide-repo-a: #ffb02e;
+  --slide-repo-b: #ef3f3c;
+  --slide-night-a: #1b2a7a;
+  --slide-night-b: #6d28d9;
+  --slide-streak-a: #f43f5e;
+  --slide-streak-b: #fb923c;
+  --slide-ship-a: #22d3ee;
+  --slide-ship-b: #2040c8;
+  --slide-review-a: #b7e021;
+  --slide-review-b: #048f72;
+  --slide-lines-a: #7c3aed;
+  --slide-lines-b: #e935c1;
+  --slide-stars-a: #fbd225;
+  --slide-stars-b: #f8607f;
+  --slide-explore-a: #38bdf8;
+  --slide-explore-b: #6d5cf5;
+  --slide-persona-a: #ff428c;
+  --slide-persona-b: #7b2ff7;
+  --slide-summary-a: #14141f;
+  --slide-summary-b: #05050a;
+}
+
+/* A slide sets --s-a / --s-b (and optional --s-c) on its root element.
+   Anything inside reads the gradient from the tokens, so a language
+   slide can recolour the entire beat just by overriding two vars. */
+
+/* The stage stays dark and the palette arrives as light: two wide fields
+   anchored to the top and bottom edges, so the middle band stays black and
+   the type sits on real contrast instead of on a painted rectangle. */
+.slide-stage {
+  background-color: #07070c;
+  background-image: radial-gradient(
+    120% 52% at 50% 46%,
+    color-mix(in oklab, var(--s-a) 14%, transparent),
+    transparent 72%
+  );
+  color: #fff;
+  isolation: isolate;
+}
+
+.slide-stage[data-tone="light"] {
+  color: #14141c;
+}
+
+.grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--grain-opacity);
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ---------- typography ---------- */
+
+/* Spotify-Wrapped register: wide, black, tight. Archivo is variable, so the
+   wdth axis does the heavy lifting instead of a fake letter-spacing squeeze. */
+.display {
+  font-family: var(--font-display);
+  font-weight: 900;
+  letter-spacing: -0.042em;
+  line-height: 0.88;
+  font-variation-settings: "wdth" 118, "wght" 900;
+}
+
+.display-hero {
+  font-variation-settings: "wdth" 125, "wght" 900;
+  letter-spacing: -0.055em;
+  line-height: 0.8;
+}
+
+.display-stack {
+  font-variation-settings: "wdth" 104, "wght" 900;
+  letter-spacing: -0.03em;
+  line-height: 0.94;
+}
+
+.display-xl {
+  font-variation-settings: "wdth" 122, "wght" 900;
+  letter-spacing: -0.05em;
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+/* ---------- landing ---------- */
+
+.shell {
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}
+
+@media (min-width: 640px) {
+  .shell {
+    padding-inline: 2rem;
   }
+}
+
+@media (min-width: 1024px) {
+  .shell {
+    padding-inline: 2.5rem;
+  }
+}
+
+.focus-ring:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+  border-radius: 0.5rem;
+}
+
+.on-light .focus-ring:focus-visible {
+  outline-color: #14141c;
+}
+
+.hairline {
+  border-color: var(--border);
+}
+
+.btn-primary,
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  border-radius: 999px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1;
+  padding: 0.9rem 1.5rem;
+  white-space: nowrap;
+  transition:
+    transform 0.18s ease,
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    opacity 0.18s ease;
+}
+
+.btn-primary {
+  background: var(--foreground);
+  color: var(--wrap-ink);
+  border: 1px solid transparent;
+}
+
+.btn-ghost {
+  background: rgb(255 255 255 / 0.04);
+  color: inherit;
+  border: 1px solid var(--border);
+}
+
+.btn-primary:hover {
+  transform: translateY(-1px);
+}
+
+.btn-ghost:hover {
+  border-color: rgb(255 255 255 / 0.28);
+  background: rgb(255 255 255 / 0.07);
+}
+
+.btn-primary:disabled,
+.btn-ghost:disabled {
+  opacity: 0.55;
+  transform: none;
+  cursor: default;
+}
+
+/* ---------- landing ---------- */
+
+.sec-title {
+  display: block;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1.85rem, 4.4vw, 3rem);
+  letter-spacing: -0.03em;
+  line-height: 1.02;
+}
+
+.sec-sub {
+  display: block;
+  margin-top: 0.8rem;
+  max-width: 54ch;
+  color: var(--muted);
+  font-size: clamp(0.95rem, 1.5vw, 1.0625rem);
+  line-height: 1.6;
+}
+
+.card {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 1.25rem;
+}
+
+.lift {
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.lift:hover {
+  transform: translateY(-2px);
+  border-color: rgb(255 255 255 / 0.26);
+  background: var(--surface-2);
+}
+
+.mono-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.rule {
+  display: block;
+  height: 1px;
+  border: 0;
+  margin: 0;
+  background: var(--border);
+}
+
+.hero-glow {
+  background-image:
+    radial-gradient(52% 34% at 50% -6%, rgb(255 255 255 / 0.1), transparent 70%),
+    radial-gradient(38% 26% at 16% 8%, rgb(124 58 237 / 0.16), transparent 72%),
+    radial-gradient(40% 28% at 84% 14%, rgb(56 189 248 / 0.12), transparent 74%);
+  animation: glow-drift 22s ease-in-out infinite alternate;
+}
+
+@keyframes glow-drift {
+  from {
+    transform: translate3d(-1.6%, 0, 0) scale(1.02);
+    opacity: 0.85;
+  }
+  to {
+    transform: translate3d(1.6%, 1.4%, 0) scale(1.06);
+    opacity: 1;
+  }
+}
+
+/* ---------- motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+@keyframes reel-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.marquee-track {
+  animation: marquee 32s linear infinite;
+}
+
+/* the active story segment runs this; the deck pauses it by name */
+@keyframes fill-x {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.seg-fill {
+  transform-origin: left center;
+  animation-name: fill-x;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+/* ---------- deck effects ---------- */
+
+/* ambient loops stop while a card is rasterised, so the PNG never catches
+   a blob mid-flight */
+.deck-freezing *,
+.deck-freezing *::before,
+.deck-freezing *::after {
+  animation-play-state: paused !important;
+}
+
+/* ---------- parallax ---------- */
+
+/* a stage publishes --px/--py in -1..1 from pointer or scroll, then every layer
+   offsets by its own depth, which is what makes a beat feel dimensional */
+.px {
+  transform: translate3d(calc(var(--px, 0) * var(--d, 12) * 1px), calc(var(--py, 0) * var(--d, 12) * 1px), 0);
+  will-change: transform;
+}
+
+.px-ease {
+  transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* stacked ghost type under a hero word: depth without an extra DOM layer */
+.echo-type {
+  text-shadow:
+    0.035em 0.05em 0 rgb(255 255 255 / 0.2),
+    0.075em 0.105em 0 rgb(0 0 0 / 0.22),
+    0 0 46px rgb(255 255 255 / 0.14);
+}
+
+/* soft light fields: the beat is lit, not painted */
+.au-blob {
+  position: absolute;
+  display: block;
+  border-radius: 9999px;
+  filter: blur(46px);
+  opacity: calc(0.92 * var(--au-i, 1));
+  will-change: transform;
+}
+
+/* the top field: wide, flat against the edge, so it reads as light spilling in */
+.au-1 {
+  top: -14%;
+  left: -26%;
+  width: 152%;
+  height: 46%;
+  background: radial-gradient(58% 100% at 50% 50%, var(--au-a), transparent 74%);
+  animation: au-drift-a 13s ease-in-out infinite alternate;
+}
+
+.au-2 {
+  right: -28%;
+  bottom: -16%;
+  left: -24%;
+  width: 156%;
+  height: 48%;
+  background: radial-gradient(56% 100% at 50% 50%, var(--au-b), transparent 74%);
+  animation: au-drift-b 17s ease-in-out infinite alternate;
+}
+
+.au-3 {
+  top: 30%;
+  left: 22%;
+  width: 56%;
+  height: 34%;
+  background: radial-gradient(circle at 50% 50%, rgb(255 255 255 / 0.5), transparent 70%);
+  opacity: calc(0.13 * var(--au-i, 1));
+  animation: au-drift-a 21s ease-in-out infinite alternate-reverse;
+}
+
+/* concentric rings pushed against an edge: the field looks emitted, not filled */
+.au-band {
+  position: absolute;
+  left: -30%;
+  width: 160%;
+  height: 40%;
+  filter: blur(16px) saturate(1.25);
+  opacity: calc(0.5 * var(--au-i, 1));
+  background-image: repeating-radial-gradient(
+    62% 150% at 50% 50%,
+    var(--au-a) 0 7%,
+    color-mix(in oklab, var(--au-b) 70%, transparent) 7% 13%,
+    transparent 13% 26%
+  );
+  animation: band-breathe 12s ease-in-out infinite alternate;
+}
+
+.au-band-top {
+  top: -12%;
+}
+
+.au-band-bottom {
+  bottom: -12%;
+  animation-delay: -4s;
+  background-image: repeating-radial-gradient(
+    62% 150% at 50% 50%,
+    var(--au-b) 0 7%,
+    color-mix(in oklab, var(--au-a) 70%, transparent) 7% 13%,
+    transparent 13% 26%
+  );
+}
+
+@keyframes band-breathe {
+  from {
+    transform: translate3d(0, -2%, 0) scaleY(0.94);
+  }
+  to {
+    transform: translate3d(0, 3%, 0) scaleY(1.08);
+  }
+}
+
+@keyframes au-drift-a {
+  from {
+    transform: translate3d(-6%, 4%, 0) scale(1);
+  }
+  to {
+    transform: translate3d(12%, -8%, 0) scale(1.18);
+  }
+}
+
+@keyframes au-drift-b {
+  from {
+    transform: translate3d(8%, -6%, 0) scale(1.1);
+  }
+  to {
+    transform: translate3d(-10%, 10%, 0) scale(0.94);
+  }
+}
+
+/* one wide beam sweeping across the card every few seconds */
+.au-beam {
+  position: absolute;
+  top: -40%;
+  left: -30%;
+  display: block;
+  width: 42%;
+  height: 190%;
+  transform: rotate(14deg);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.2), transparent);
+  filter: blur(14px);
+  animation: au-beam 9s cubic-bezier(0.45, 0, 0.2, 1) infinite;
+}
+
+@keyframes au-beam {
+  0% {
+    transform: translate3d(-40%, 0, 0) rotate(14deg);
+    opacity: 0;
+  }
+  16% {
+    opacity: 1;
+  }
+  52% {
+    transform: translate3d(320%, 0, 0) rotate(14deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(320%, 0, 0) rotate(14deg);
+    opacity: 0;
+  }
+}
+
+/* hard-edged light rays crossing the card: the field reads as lit, not filled */
+.au-ray {
+  position: absolute;
+  top: -28%;
+  left: 14%;
+  width: 22%;
+  height: 165%;
+  background: linear-gradient(to bottom, rgb(255 255 255 / 0.3), transparent 70%);
+  filter: blur(24px);
+  animation: ray-breathe 11s ease-in-out infinite alternate;
+}
+
+.au-ray-2 {
+  left: 56%;
+  width: 15%;
+  animation: ray-breathe-b 15s ease-in-out infinite alternate;
+}
+
+@keyframes ray-breathe {
+  from {
+    transform: rotate(-17deg) translate3d(-8%, 0, 0) scaleY(0.92);
+    opacity: calc(0.2 * var(--au-i, 1));
+  }
+  to {
+    transform: rotate(-11deg) translate3d(14%, 2%, 0) scaleY(1.06);
+    opacity: calc(0.62 * var(--au-i, 1));
+  }
+}
+
+@keyframes ray-breathe-b {
+  from {
+    transform: rotate(11deg) translate3d(10%, 0, 0) scaleY(1.04);
+    opacity: calc(0.14 * var(--au-i, 1));
+  }
+  to {
+    transform: rotate(5deg) translate3d(-12%, -2%, 0) scaleY(0.94);
+    opacity: calc(0.5 * var(--au-i, 1));
+  }
+}
+
+/* the beat spills past the card: two tinted fields, blurred and breathing */
+.deck-aura {
+  background-image:
+    radial-gradient(62% 44% at 26% 6%, color-mix(in oklab, var(--au-a) 58%, transparent), transparent 72%),
+    radial-gradient(58% 46% at 80% 92%, color-mix(in oklab, var(--au-b) 54%, transparent), transparent 74%),
+    radial-gradient(44% 32% at 62% 34%, rgb(255 255 255 / 0.1), transparent 70%);
+  filter: blur(42px) saturate(1.12);
+  animation: aura-shift 15s ease-in-out infinite alternate;
+}
+
+@keyframes aura-shift {
+  from {
+    transform: scale(1.05) translate3d(-2%, 1%, 0);
+  }
+  to {
+    transform: scale(1.16) translate3d(2%, -2.5%, 0);
+  }
+}
+
+.plume {
+  position: absolute;
+  bottom: -6%;
+  height: 92%;
+  filter: blur(22px);
+  transform-origin: bottom center;
+}
+
+/* travelling highlight inside a label */
+.shiny {
+  background-image: linear-gradient(
+    100deg,
+    currentColor 26%,
+    rgb(255 255 255 / 0.95) 46%,
+    currentColor 64%
+  );
+  background-size: 240% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  animation: shiny-slide var(--shiny-d, 4.2s) linear infinite;
+}
+
+@keyframes shiny-slide {
+  from {
+    background-position: 180% 0;
+  }
+  to {
+    background-position: -80% 0;
+  }
+}
+
+/* ---------- scrollbars / chrome ---------- */
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior-y: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.safe-top {
+  padding-top: max(1rem, env(safe-area-inset-top));
+}
+
+.safe-bottom {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
 }
