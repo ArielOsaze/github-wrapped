@@ -79,7 +79,7 @@ export const dict = {
 
     gallery: {
       kicker: "Example cards",
-      title: "Three of the thirteen cards, rendered from real numbers",
+      title: "Three of the fourteen cards, rendered from real numbers",
     },
 
     final: {
@@ -222,6 +222,29 @@ export const dict = {
         ratioKept: "still active",
         ratioRest: "stopped at the start",
       },
+      age: {
+        unit: "years",
+        line: "Your coding age",
+        stage: "The same age as {stage}.",
+        sinceAccount: "You joined GitHub in {label}.",
+        sincePush: "Your oldest recorded push is from {label}.",
+        ticks: "{n} days, counted to the last day of {year}",
+        stages: {
+          baby: "a newborn",
+          toddler: "a toddler",
+          preschool: "a kindergartner",
+          primary: "an early primary-schooler",
+          upperPrimary: "a kid in the last years of primary school",
+          middleSchool: "a middle-schooler",
+          highSchool: "a high-schooler",
+          freshman: "a college freshman",
+          student: "a university student",
+          graduate: "a fresh graduate",
+          youngPro: "a young professional",
+          thirties: "someone in their thirties",
+          veteran: "a proper veteran",
+        },
+      },
       persona: {
         line: "You are",
         value: "{persona}",
@@ -255,10 +278,10 @@ export const dict = {
             "Status has no web composer, so the card is saved: add it from Updates in WhatsApp.",
           composer: "The composer opens with your caption typed, and the card is saved for attaching.",
         },
-        reel: "Save all 13 cards as a video",
+        reel: "Save all 14 cards as a video",
         reelUnsupported: "This browser has no video recorder, so the card exports as a PNG.",
         note: "A post that takes an image you never uploaded gets the card saved first. The sheet says which.",
-        captionTail: "My GitHub year in thirteen cards, by GitHub Wrapped.",
+        captionTail: "My GitHub year in fourteen cards, by GitHub Wrapped.",
         targets: {
           whatsapp: "WhatsApp",
           instagram: "Instagram",
@@ -426,7 +449,7 @@ export const dict = {
 
     gallery: {
       kicker: "Contoh kartu",
-      title: "Tiga dari tiga belas kartunya, semuanya dari angka asli",
+      title: "Tiga dari empat belas kartunya, semuanya dari angka asli",
     },
 
     final: {
@@ -569,6 +592,29 @@ export const dict = {
         ratioKept: "masih jalan",
         ratioRest: "langsung berhenti",
       },
+      age: {
+        unit: "tahun",
+        line: "Usia coding kamu",
+        stage: "Setara umur {stage}.",
+        sinceAccount: "Kamu gabung GitHub pada {label}.",
+        sincePush: "Push tertua yang tercatat dari {label}.",
+        ticks: "{n} hari, dihitung sampai akhir tahun {year}",
+        stages: {
+          baby: "bayi",
+          toddler: "anak balita",
+          preschool: "anak TK",
+          primary: "anak SD kelas awal",
+          upperPrimary: "anak SD kelas akhir",
+          middleSchool: "anak SMP",
+          highSchool: "anak SMA",
+          freshman: "mahasiswa baru",
+          student: "mahasiswa",
+          graduate: "lulusan baru",
+          youngPro: "profesional muda",
+          thirties: "orang di usia 30-an",
+          veteran: "senior sejati",
+        },
+      },
       persona: {
         line: "Kamu ini",
         value: "{persona}",
@@ -602,10 +648,10 @@ export const dict = {
             "Status tidak punya composer web, jadi kartunya kami simpan. Tinggal tambah dari tab Pembaruan.",
           composer: "Composer-nya terbuka dengan caption sudah terisi, dan kartunya ikut disimpan buat dilampirkan.",
         },
-        reel: "Simpan 13 kartunya jadi video",
+        reel: "Simpan 14 kartunya jadi video",
         reelUnsupported: "Browser ini tidak punya perekam video, jadi kartunya keluar sebagai PNG saja.",
         note: "Ada jaringan yang tidak mau menerima gambar langsung dari halaman. Untuk yang begitu, kartunya kami simpan lebih dulu.",
-        captionTail: "Setahun ngoding di GitHub, jadi 13 kartu. Oleh GitHub Wrapped.",
+        captionTail: "Setahun ngoding di GitHub, jadi 14 kartu. Oleh GitHub Wrapped.",
         targets: {
           whatsapp: "WhatsApp",
           instagram: "Instagram",
@@ -771,11 +817,11 @@ export function nf(locale: Locale): Intl.NumberFormat {
 const CARD_WORDS: Record<Locale, string[]> = {
   en: [
     "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
-    "ten", "eleven", "twelve", "thirteen",
+    "ten", "eleven", "twelve", "thirteen", "fourteen",
   ],
   id: [
     "satu", "dua", "tiga", "empat", "lima", "enam", "tujuh", "delapan", "sembilan",
-    "sepuluh", "sebelas", "dua belas", "tiga belas",
+    "sepuluh", "sebelas", "dua belas", "tiga belas", "empat belas",
   ],
 };
 

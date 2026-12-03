@@ -128,6 +128,7 @@ const SCORES: Record<string, { prog: Prog; groove: Groove; motif: number }> = {
   shipping: { prog: PROGS.home, groove: GROOVES.drive, motif: 1 },
   taste: { prog: PROGS.give, groove: GROOVES.skip, motif: 0 },
   born: { prog: PROGS.yearn, groove: GROOVES.half, motif: 1 },
+  age: { prog: PROGS.give, groove: GROOVES.floor, motif: 2 },
   persona: { prog: PROGS.crown, groove: GROOVES.drive, motif: 2 },
   summary: { prog: PROGS.lift, groove: GROOVES.floor, motif: 2 },
 };
@@ -217,7 +218,7 @@ function chordAt(prog: Prog, bar: number): Chord {
  * `step` counts sixteenths from the start of the current section.
  */
 export function stepEvents(step: number, section: number, opts: ScoreOptions = {}): ScoreEvent[] {
-  const total = opts.total ?? 13;
+  const total = opts.total ?? 14;
   const holdMs = opts.holdMs ?? 0;
   const { prog, groove, motif } = opts.score ?? DEFAULT_SCORE;
   const tier = tierFor(section, total);
@@ -432,7 +433,7 @@ export function createSoundtrack(opts: { total?: number } = {}): Soundtrack | nu
   if (!AudioCtor) return null;
 
   const ctx = new AudioCtor();
-  const total = opts.total ?? 13;
+  const total = opts.total ?? 14;
 
   const master = ctx.createGain();
   master.gain.value = 0;

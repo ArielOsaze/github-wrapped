@@ -26,12 +26,13 @@ const HOLD: Record<Slide["kind"], number> = {
   shipping: 6800,
   taste: 6400,
   born: 6000,
+  age: 6400,
   persona: 9200,
   summary: 0,
 };
 
 /* A beat on film gets less time than a beat being read: the card has already
-   been seen, and a reel that runs past a minute does not get watched. Thirteen
+   been seen, and a reel that runs past a minute does not get watched. Fourteen
    of these land at ~37s, which is a story, a Reel and a Short without trimming. */
 const REEL_MS: Record<Slide["kind"], number> = {
   intro: 3000,
@@ -45,6 +46,7 @@ const REEL_MS: Record<Slide["kind"], number> = {
   shipping: 2400,
   taste: 2400,
   born: 2400,
+  age: 2600,
   persona: 3200,
   summary: 3400,
 };
@@ -253,7 +255,7 @@ export function Deck({ stats }: { stats: WrappedStats }) {
     abort.current = handle;
     setSharing(false);
 
-    // pass one: the thirteen cards, rasterised at story resolution one after
+    // pass one: the fourteen cards, rasterised at story resolution one after
     // the other, exactly as the PNG export does it for a single card
     setReel({ phase: "render", step: 0, total });
     const beats: ReelBeat[] = [];
@@ -369,7 +371,7 @@ export function Deck({ stats }: { stats: WrappedStats }) {
         {/* progress */}
         <div className="safe-top z-30 px-3">
           {/* the strip is a scrubber, not just a meter: a beat is one tap away,
-              which is what makes a 13-card story feel handled rather than watched */}
+              which is what makes a 14-card story feel handled rather than watched */}
           <div className="flex items-center gap-1.5">
             {slides.map((s, i) => (
               <button

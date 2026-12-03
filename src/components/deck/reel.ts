@@ -1,5 +1,5 @@
 /**
- * The reel: the thirteen cards, filmed.
+ * The reel: the fourteen cards, filmed.
  *
  * There is no server here and no video library — the deck already rasterises a
  * card at story resolution for the PNG, so the reel rasterises all of them the
@@ -10,7 +10,7 @@
  * user was just looking at, so nothing is uploaded.
  *
  * Frames arrive as PNG blobs and are decoded one beat ahead, never all at once:
- * thirteen decoded 1080x1920 bitmaps is over a hundred megabytes, which is the
+ * fourteen decoded 1080x1920 bitmaps is over a hundred megabytes, which is the
  * kind of thing that makes a phone tab die halfway through an export.
  */
 

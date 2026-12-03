@@ -24,6 +24,7 @@ export type Beat =
   | "shipping"
   | "taste"
   | "born"
+  | "age"
   | "persona"
   | "summary";
 
@@ -102,6 +103,19 @@ export type Slide =
       top: { full: string; stars: number } | null;
     })
   | (Frame & { kind: "born"; created: number; kept: number; keptPct: number; year: number })
+  | (Frame & {
+      kind: "age";
+      /** completed years of the coding history */
+      years: number;
+      days: number;
+      /** "Agustus 2023" in the deck's own language */
+      joinedLabel: string;
+      /** one tick per calendar year the history spans, oldest first */
+      ticks: number[];
+      /** which of the two honest beginnings this is built from */
+      source: "account" | "push";
+      stage: string;
+    })
   | (Frame & {
       kind: "persona";
       id: PersonaId;
@@ -284,6 +298,30 @@ export function buildSlides(stats: WrappedStats, locale: Locale): Slide[] {
     year: stats.year,
   });
 
+  const start = codingStart(stats);
+  if (start) {
+    /* counted to the last day of the year being wrapped, not to today: a deck
+       about 2024 has to give the same answer whether it is opened now or in
+       three years, and a birthday is a whole number, so the months ride beside
+       it rather than inside it */
+    const to = Date.UTC(stats.year + 1, 0, 1) - 1;
+    const days = Math.max(0, Math.floor((to - start.ms) / 86_400_000));
+    const years = Math.floor(days / 365.25);
+    const joined = new Date(start.ms);
+    const joinedYear = joined.getUTCFullYear();
+    out.push({
+      kind: "age",
+      a: "#d98b2b",
+      b: "#7a2f4f",
+      years,
+      days,
+      joinedLabel: `${(locale === "id" ? MONTHS_ID : MONTHS)[joined.getUTCMonth()]} ${joinedYear}`,
+      ticks: yearTicks(joinedYear, stats.year),
+      source: start.source,
+      stage: t(`deck.age.stages.${stageKey(years)}`),
+    });
+  }
+
   const whyVars: Record<string, string | number> = {
     languages: String(stats.languages.length),
     topShare: String(Math.round(stats.signals.topLanguageShare * 100)),
@@ -358,6 +396,54 @@ function dayField(stats: WrappedStats): number[][] {
     weeks.push(col);
   }
   return weeks;
+}
+
+/**
+ * Where a coding history can be proved to start. The account is the honest
+ * answer; a repo's first recorded push is the fallback, and the beat says which
+ * one it used rather than dressing the second up as the first.
+ */
+function codingStart(stats: WrappedStats): { ms: number; source: "account" | "push" } | null {
+  const account = stats.identity.createdAt ? Date.parse(stats.identity.createdAt) : NaN;
+  if (Number.isFinite(account)) return { ms: account, source: "account" };
+  const pushes = stats.repos
+    .map((r) => (r.firstPushAt ? Date.parse(r.firstPushAt) : NaN))
+    .filter((n) => Number.isFinite(n));
+  if (!pushes.length) return null;
+  return { ms: Math.min(...pushes), source: "push" };
+}
+
+/** one mark per calendar year, oldest first, so the strip is a span, not a count */
+function yearTicks(from: number, to: number): number[] {
+  const out: number[] = [];
+  for (let y = from; y <= to; y++) out.push(y);
+  return out;
+}
+
+/**
+ * How old that is in human years. The buckets are the stages a person actually
+ * recognises, so the comparison lands without needing a footnote.
+ */
+const STAGES: [number, string][] = [
+  [0, "baby"],
+  [1, "toddler"],
+  [3, "preschool"],
+  [5, "primary"],
+  [8, "upperPrimary"],
+  [11, "middleSchool"],
+  [13, "highSchool"],
+  [16, "freshman"],
+  [18, "student"],
+  [22, "graduate"],
+  [26, "youngPro"],
+  [30, "thirties"],
+  [40, "veteran"],
+];
+
+function stageKey(years: number): string {
+  let key = STAGES[0][1];
+  for (const [min, candidate] of STAGES) if (years >= min) key = candidate;
+  return key;
 }
 
 /** darken (amount < 0) or lighten a #rrggbb for the second gradient stop */

@@ -388,6 +388,62 @@ export function RatioBar({
   );
 }
 
+/* ------------------------------------------------------------- year ticks */
+
+/**
+ * The span rather than the count: a mark for every calendar year the history
+ * covers, with the two ends carrying their year. A long history is thinned to
+ * fourteen marks so the strip still reads as years, and only the spine animates
+ * — the marks are static boxes.
+ */
+export function YearTicks({
+  years,
+  caption,
+  delay = 0.5,
+}: {
+  years: number[];
+  caption: string;
+  delay?: number;
+}) {
+  const reduce = useReducedMotion();
+  const step = Math.max(1, Math.ceil(years.length / 14));
+  const shown = years.filter((_, i) => i % step === 0 || i === years.length - 1);
+  return (
+    <div className="mt-6 w-full">
+      <div className="relative h-[18px]">
+        <motion.div
+          className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-white/30"
+          initial={reduce ? { clipPath: "inset(0 0 0 0)" } : { clipPath: "inset(0 100% 0 0)" }}
+          animate={{ clipPath: "inset(0 0 0 0)" }}
+          transition={{
+            duration: reduce ? 0 : 0.9,
+            ease: [0.16, 1, 0.3, 1],
+            delay,
+            onComplete: () => {
+              if (!reduce) cue("sweep");
+            },
+          }}
+        />
+        <div className="absolute inset-0 flex items-center justify-between">
+          {shown.map((y, i) => (
+            <span
+              key={y}
+              aria-hidden="true"
+              className={i === 0 || i === shown.length - 1 ? "w-[3px] rounded-full bg-white" : "w-px bg-white/55"}
+              style={{ height: i === 0 || i === shown.length - 1 ? 18 : 10 }}
+            />
+          ))}
+        </div>
+      </div>
+      <div className="tnum mt-2 flex items-center justify-between font-mono text-[0.68rem] opacity-75">
+        <span>{shown[0]}</span>
+        <span>{shown[shown.length - 1]}</span>
+      </div>
+      <p className="mt-2.5 text-[0.74rem] leading-relaxed opacity-60">{caption}</p>
+    </div>
+  );
+}
+
 /* --------------------------------------------------------------- week bars */
 
 export function WeekBars({

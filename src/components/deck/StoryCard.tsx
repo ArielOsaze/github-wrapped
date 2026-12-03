@@ -13,6 +13,7 @@ import {
   ShareBars,
   StatChips,
   WeekBars,
+  YearTicks,
 } from "./visuals";
 import type { Slide } from "./slides";
 import { Logo } from "@/components/brand/Logo";
@@ -42,6 +43,7 @@ const COPY: Record<Slide["kind"], string> = {
   shipping: "shipping",
   taste: "taste",
   born: "born",
+  age: "age",
   persona: "persona",
   summary: "summary",
 };
@@ -104,7 +106,7 @@ export function StoryCard({
       )}
       <div className="relative z-10 flex h-full flex-col">
         {/* every beat carries whose year it is, in plain type. a "KARTU TIGA
-            3/13" slug is a dashboard tell, and the progress bar already
+            3/14" slug is a dashboard tell, and the progress bar already
             carries the position */}
         {slide.kind === "intro" || slide.kind === "summary" ? null : (
           <Layer d={4} className="flex justify-center">
@@ -406,6 +408,28 @@ export function StoryCard({
                   delay={0.66}
                 />
               ) : null
+            }
+          />
+        )}
+
+        {slide.kind === "age" && (
+          /* the number is the joke and the strip is the proof: a bare "3 years"
+             is a claim, three years of marks between two dates is a history */
+          <BigNumber
+            pulse="plume"
+            lead={c("line")}
+            value={big(slide.years)}
+            chars={String(slide.years).length}
+            unit={c("unit")}
+            sub={c("stage", { stage: slide.stage })}
+            footnote={c(slide.source === "account" ? "sinceAccount" : "sincePush", {
+              label: slide.joinedLabel,
+            })}
+            after={
+              <YearTicks
+                years={slide.ticks}
+                caption={c("ticks", { n: num(slide.days), year: slide.ticks[slide.ticks.length - 1] })}
+              />
             }
           />
         )}

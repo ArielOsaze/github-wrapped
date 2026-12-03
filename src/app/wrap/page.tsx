@@ -3,9 +3,9 @@ import { LocaleProvider } from "@/components/LocaleProvider";
 import { App } from "@/components/App";
 
 export const metadata: Metadata = {
-  title: "Your coding year, in thirteen cards — GitHub Wrapped",
+  title: "Your coding year, in fourteen cards — GitHub Wrapped",
   description:
-    "Thirteen cards built from your public GitHub year: commits, languages, streaks, the hour you ship, and the verdict.",
+    "Fourteen cards built from your public GitHub year: commits, languages, streaks, the hour you ship, and the verdict.",
 };
 
 export default function Wrap() {
