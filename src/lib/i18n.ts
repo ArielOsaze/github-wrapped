@@ -238,7 +238,26 @@ export const dict = {
         download: "Download PNG",
         copy: "Copy caption",
         copied: "Caption copied",
-        note: "Instagram and Threads save the card first: their web composer has no file picker. X, Facebook and Telegram open with the caption already typed.",
+        pick: "Where should it land?",
+        open: "Open {target}",
+        formatLabel: "Post it as",
+        formats: {
+          story: "Story",
+          reel: "Reel",
+          feed: "Feed",
+          chat: "Chat",
+          status: "Status",
+        },
+        hints: {
+          instagram:
+            "Instagram will not let a page open its create screen, so the card lands in your downloads first: tap Create, then {format}.",
+          whatsappStatus:
+            "Status has no web composer, so the card is saved: add it from Updates in WhatsApp.",
+          composer: "The composer opens with your caption typed, and the card is saved for attaching.",
+        },
+        reel: "Save all 13 cards as a video",
+        reelUnsupported: "This browser has no video recorder, so the card exports as a PNG.",
+        note: "A post that takes an image you never uploaded gets the card saved first. The sheet says which.",
         captionTail: "My GitHub year in thirteen cards, by GitHub Wrapped.",
         targets: {
           whatsapp: "WhatsApp",
@@ -247,7 +266,14 @@ export const dict = {
           threads: "Threads",
           facebook: "Facebook",
           telegram: "Telegram",
+          bluesky: "Bluesky",
         },
+      },
+      reel: {
+        title: "Filming your year",
+        render: "Card {current} of {total}",
+        film: "Filming the reel, about half a minute",
+        cancel: "Cancel",
       },
       summary: {
         eyebrow: "The card",
@@ -559,7 +585,26 @@ export const dict = {
         download: "Unduh PNG",
         copy: "Salin caption",
         copied: "Caption sudah disalin",
-        note: "Instagram dan Threads menyimpan kartunya lebih dulu, karena composer web mereka tidak punya pemilih berkas. X, Facebook, dan Telegram terbuka dengan caption yang sudah terisi.",
+        pick: "Mau dikirim ke mana?",
+        open: "Buka {target}",
+        formatLabel: "Pasang sebagai",
+        formats: {
+          story: "Story",
+          reel: "Reel",
+          feed: "Feed",
+          chat: "Chat",
+          status: "Status",
+        },
+        hints: {
+          instagram:
+            "Instagram tidak mau membuka layar buatnya lewat tautan, jadi kartunya mendarat di folder unduhan dulu. Tap Buat, lalu {format}.",
+          whatsappStatus:
+            "Status tidak punya composer web, jadi kartunya kami simpan. Tinggal tambah dari tab Pembaruan.",
+          composer: "Composer-nya terbuka dengan caption sudah terisi, dan kartunya ikut disimpan buat dilampirkan.",
+        },
+        reel: "Simpan 13 kartunya jadi video",
+        reelUnsupported: "Browser ini tidak punya perekam video, jadi kartunya keluar sebagai PNG saja.",
+        note: "Ada jaringan yang tidak mau menerima gambar langsung dari halaman. Untuk yang begitu, kartunya kami simpan lebih dulu.",
         captionTail: "Setahun ngoding di GitHub, jadi 13 kartu. Oleh GitHub Wrapped.",
         targets: {
           whatsapp: "WhatsApp",
@@ -568,7 +613,14 @@ export const dict = {
           threads: "Threads",
           facebook: "Facebook",
           telegram: "Telegram",
+          bluesky: "Bluesky",
         },
+      },
+      reel: {
+        title: "Lagi merekam tahunmu",
+        render: "Kartu {current} dari {total}",
+        film: "Merekam reel, sekitar setengah menit",
+        cancel: "Batal",
       },
       summary: {
         eyebrow: "Simpan kartunya",

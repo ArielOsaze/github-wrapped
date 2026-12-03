@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { useT } from "@/components/LocaleProvider";
 
@@ -37,72 +38,85 @@ function YearPicker({ years, onClose }: { years: number[]; onClose: () => void }
   };
 
 
-  return (
-    <div className="fixed inset-0 z-70 flex items-end justify-center p-3 sm:items-center sm:p-6">
+  /* the sheet has to leave the tree it was opened from. the header carries a
+     backdrop-filter, and a filtered ancestor becomes the containing block of
+     position:fixed, which squeezed the whole picker into the header's 65px
+     band: the card was cut off and its buttons unreachable */
+  return createPortal(
+    <div className="fixed inset-0 z-70">
       <button
         type="button"
         aria-label={t("picker.close")}
         onClick={onClose}
         className="absolute inset-0 bg-black/80 backdrop-blur-sm"
       />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="pick-year"
-        className="card relative w-full max-w-md p-5 sm:p-6"
-      >
-        <span className="eyebrow block text-[var(--muted)]">{t("picker.kicker")}</span>
-        <h2 id="pick-year" className="display mt-2.5 text-[1.6rem]">
-          {t("picker.title")}
-        </h2>
-        <p className="mt-1.5 text-[0.9rem] leading-relaxed text-[var(--muted)]">
-          {t("picker.sub")}
-        </p>
+      {/* the picker runs taller than a short laptop window, and a centred flex
+          child that overflows its box clips at both ends: the confirm button
+          sat below the fold with nothing to reach it. the card gets its own
+          scroller, and the backdrop keeps its own layer */}
+      <div className="absolute inset-0 overflow-y-auto">
+        <div className="flex min-h-full items-center justify-center p-3 sm:p-6">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="pick-year"
+            className="card relative w-full max-w-md p-5 sm:p-6"
+          >
+            <span className="eyebrow block text-[var(--muted)]">{t("picker.kicker")}</span>
+            <h2 id="pick-year" className="display mt-2.5 text-[1.6rem]">
+              {t("picker.title")}
+            </h2>
+            <p className="mt-1.5 text-[0.9rem] leading-relaxed text-[var(--muted)]">
+              {t("picker.sub")}
+            </p>
 
-        <fieldset className="mt-5">
-          <legend className="sr-only">{t("picker.label")}</legend>
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-            {years.map((y) => (
-              <label
-                key={y}
-                className={`flex cursor-pointer flex-col items-center gap-1 rounded-2xl border px-2 py-3.5 transition-colors ${
-                  y === year
-                    ? "border-white bg-white text-[var(--wrap-ink)]"
-                    : "border-[var(--border)] bg-[var(--surface-2)] hover:border-white/30"
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="wrap-year"
-                  value={y}
-                  checked={y === year}
-                  onChange={() => setYear(y)}
-                  className="sr-only"
-                />
-                <span className="display tnum text-[1.35rem] leading-none">{y}</span>
-                <span className="text-[0.625rem] opacity-70">
-                  {y === years[0] ? t("picker.live") : t("picker.done")}
-                </span>
-              </label>
-            ))}
+            <fieldset className="mt-5">
+              <legend className="sr-only">{t("picker.label")}</legend>
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                {years.map((y) => (
+                  <label
+                    key={y}
+                    className={`flex cursor-pointer flex-col items-center gap-1 rounded-2xl border px-2 py-3.5 transition-colors ${
+                      y === year
+                        ? "border-white bg-white text-[var(--wrap-ink)]"
+                        : "border-[var(--border)] bg-[var(--surface-2)] hover:border-white/30"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="year"
+                      value={y}
+                      checked={y === year}
+                      onChange={() => setYear(y)}
+                      className="sr-only"
+                    />
+                    <span className="display tnum text-[1.35rem] leading-none">{y}</span>
+                    <span className="text-[0.625rem] opacity-70">
+                      {y === years[0] ? t("picker.live") : t("picker.done")}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
+            <p className="mt-4 text-[0.78125rem] leading-relaxed text-[var(--muted)]">
+              {t("picker.note")}
+            </p>
+
+            <div className="mt-5 flex flex-col gap-2.5 sm:flex-row-reverse">
+              <button type="button" className="btn-primary flex-1" onClick={() => go(`year=${year}`)}>
+                <PlayGlyph />
+                {t("picker.confirm")}
+              </button>
+              <button type="button" className="btn-ghost flex-1" onClick={() => go("demo=1")}>
+                {t("picker.demo")}
+              </button>
+            </div>
           </div>
-        </fieldset>
-
-        <p className="mt-4 text-[0.78125rem] leading-relaxed text-[var(--muted)]">
-          {t("picker.note")}
-        </p>
-
-        <div className="mt-5 flex flex-col gap-2.5 sm:flex-row-reverse">
-          <button type="button" className="btn-primary flex-1" onClick={() => go(`year=${year}`)}>
-            <PlayGlyph />
-            {t("picker.confirm")}
-          </button>
-          <button type="button" className="btn-ghost flex-1" onClick={() => go("demo=1")}>
-            {t("picker.demo")}
-          </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

@@ -480,13 +480,68 @@
   animation-play-state: paused !important;
 }
 
+/* the light field is clipped to the card and nothing else; telling the browser
+   that lets it keep the work inside one box instead of re-validating the card */
+.au-stage {
+  contain: paint;
+}
+
+/* ---------- batched beat reveals ---------- */
+
+/* The contribution field and the hour dial used to hand every mark to
+   JavaScript: 371 animated rects is 371 style writes per frame on the main
+   thread, and that is what made the streak beat stutter on a phone while the
+   desktop stayed smooth. One keyframe per mark, staggered by a custom property,
+   draws the identical wave and leaves the thread free. */
+@keyframes cell-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.field-cell {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cell-pop 0.34s ease-out backwards;
+  animation-delay: calc(var(--i, 0) * 1ms);
+}
+
+@keyframes bar-draw {
+  from {
+    stroke-dashoffset: var(--len, 0);
+    opacity: 0;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+.dial-bar {
+  animation: bar-draw 0.5s ease-out backwards;
+  animation-delay: calc(150ms + var(--i, 0) * 22ms);
+}
+
 /* ---------- parallax ---------- */
 
 /* a stage publishes --px/--py in -1..1 from pointer or scroll, then every layer
    offsets by its own depth, which is what makes a beat feel dimensional */
 .px {
   transform: translate3d(calc(var(--px, 0) * var(--d, 12) * 1px), calc(var(--py, 0) * var(--d, 12) * 1px), 0);
-  will-change: transform;
+}
+
+/* Only a pointer can move these. A touch device never writes --px, so promoting
+   every depth plane would buy ten full-card textures that stay still — the
+   memory alone is enough to make a phone drop frames on the busy beats. */
+@media (hover: hover) and (pointer: fine) {
+  .px {
+    will-change: transform;
+  }
 }
 
 .px-ease {
@@ -545,78 +600,124 @@
     0 0 42px rgb(255 255 255 / 0.12);
 }
 
-/* soft light fields: the beat is lit, not painted */
+/* soft light fields: the beat is lit, not painted.
+
+   These travel every frame, so none of them may carry a `filter`. A gaussian
+   blur is a re-raster, and a re-raster inside an animation is a full-size
+   repaint on every frame: eight of them stacked over a phone-sized card is
+   what put the deck at eleven frames per second. The softness is baked into
+   the ramp instead — a gradient that fades through four alpha stops reads the
+   same as a blurred two-stop one, and the layer is rasterised once and then
+   only moved by the compositor. `will-change` keeps that promise even when a
+   field breathes past its original size. */
 .au-blob {
   position: absolute;
   display: block;
   border-radius: 9999px;
-  filter: blur(46px);
   opacity: calc(0.92 * var(--au-i, 1));
   will-change: transform;
 }
 
-/* the top field: wide, flat against the edge, so it reads as light spilling in */
+/* the top field: wide, flat against the edge, so it reads as light spilling in.
+   `closest-side` is the whole trick: the ramp now finishes at the rounded box
+   instead of being sliced by it. A gradient sized past its own box leaves the
+   light mid-fade at the edge, and that cut is the straight line the blur used to
+   hide — the blur only hid it by repainting the field every frame. */
 .au-1 {
-  top: -14%;
-  left: -26%;
-  width: 152%;
-  height: 46%;
-  background: radial-gradient(58% 100% at 50% 50%, var(--au-a), transparent 74%);
+  top: -22%;
+  left: -30%;
+  width: 160%;
+  height: 58%;
+  background: radial-gradient(
+    closest-side,
+    var(--au-a) 0%,
+    color-mix(in srgb, var(--au-a) 74%, transparent) 42%,
+    color-mix(in srgb, var(--au-a) 40%, transparent) 66%,
+    color-mix(in srgb, var(--au-a) 14%, transparent) 85%,
+    transparent 100%
+  );
   animation: au-drift-a 13s ease-in-out infinite alternate;
 }
 
 .au-2 {
-  right: -28%;
-  bottom: -16%;
-  left: -24%;
-  width: 156%;
-  height: 48%;
-  background: radial-gradient(56% 100% at 50% 50%, var(--au-b), transparent 74%);
+  right: -32%;
+  bottom: -24%;
+  left: -28%;
+  width: 164%;
+  height: 60%;
+  background: radial-gradient(
+    closest-side,
+    var(--au-b) 0%,
+    color-mix(in srgb, var(--au-b) 72%, transparent) 42%,
+    color-mix(in srgb, var(--au-b) 38%, transparent) 66%,
+    color-mix(in srgb, var(--au-b) 12%, transparent) 85%,
+    transparent 100%
+  );
   animation: au-drift-b 17s ease-in-out infinite alternate;
 }
 
 .au-3 {
-  top: 30%;
-  left: 22%;
-  width: 56%;
-  height: 34%;
-  background: radial-gradient(circle at 50% 50%, rgb(255 255 255 / 0.5), transparent 70%);
-  opacity: calc(0.13 * var(--au-i, 1));
+  top: 26%;
+  left: 18%;
+  width: 64%;
+  height: 40%;
+  background: radial-gradient(
+    closest-side,
+    rgb(255 255 255 / 0.5) 0%,
+    rgb(255 255 255 / 0.28) 46%,
+    rgb(255 255 255 / 0.1) 76%,
+    transparent 100%
+  );
+  opacity: calc(0.16 * var(--au-i, 1));
   animation: au-drift-a 21s ease-in-out infinite alternate-reverse;
 }
 
 /* concentric rings pushed against an edge: the field looks emitted, not filled.
    These carry the beat — the acuan is a ripple of two saturated hues with a
    dark core, and the core is exactly where the type sits, so the rings can be
-   loud without ever costing legibility. */
+   loud without ever costing legibility.
+
+   The rings fade through their own stops rather than through a blur: hard steps
+   would be re-rasterised every frame, and dropping the blur leaves the hues
+   more chromatic than the softened version ever was. */
 .au-band {
   position: absolute;
-  left: -30%;
-  width: 160%;
-  height: 44%;
-  filter: blur(13px) saturate(1.45);
-  opacity: calc(0.74 * var(--au-i, 1));
+  left: -34%;
+  width: 168%;
+  height: 50%;
+  opacity: calc(1 * var(--au-i, 1));
+  will-change: transform;
   background-image: repeating-radial-gradient(
     62% 150% at 50% 50%,
-    var(--au-a) 0 8%,
-    color-mix(in oklab, var(--au-b) 78%, transparent) 8% 15%,
-    transparent 15% 27%
+    transparent 0%,
+    color-mix(in srgb, var(--au-a) 52%, transparent) 5%,
+    color-mix(in srgb, var(--au-a) 26%, transparent) 10%,
+    transparent 17% 27%
   );
   animation: band-breathe 12s ease-in-out infinite alternate;
 }
 
 .au-band-top {
-  top: -12%;
+  top: -14%;
+  /* the rings repeat to the edge of the box, so the box edge used to read as a
+     line across the card — the blur hid it by repainting the whole band every
+     frame. A mask dissolves the rings into transparency instead, once, at raster
+     time, and the band keeps its rings where they are actually seen. */
+  -webkit-mask: linear-gradient(to bottom, #000 0%, #000 72%, transparent 100%);
+  mask: linear-gradient(to bottom, #000 0%, #000 72%, transparent 100%);
 }
 
 .au-band-bottom {
-  bottom: -12%;
+  bottom: -14%;
   animation-delay: -4s;
+  -webkit-mask: linear-gradient(to top, #000 0%, #000 72%, transparent 100%);
+  mask: linear-gradient(to top, #000 0%, #000 72%, transparent 100%);
   background-image: repeating-radial-gradient(
     62% 150% at 50% 50%,
-    var(--au-b) 0 7%,
-    color-mix(in oklab, var(--au-a) 70%, transparent) 7% 13%,
-    transparent 13% 26%
+    transparent 0%,
+    color-mix(in srgb, var(--au-b) 50%, transparent) 5%,
+    color-mix(in srgb, var(--au-a) 24%, transparent) 9%,
+    transparent 16% 26%
   );
 }
 
@@ -650,14 +751,25 @@
 /* one wide beam sweeping across the card every few seconds */
 .au-beam {
   position: absolute;
-  top: -40%;
-  left: -30%;
+  /* the sweep is rotated 14deg inside a painted-clip stage, so it only has to be
+     tall enough to cover the card plus that tilt: 100% + sin(14deg) of the width.
+     The old 190% box was almost three cards tall and the extra half of it was
+     clipped away, but a promoted layer still reserves texture for it. */
+  top: -16%;
+  left: -34%;
   display: block;
-  width: 42%;
-  height: 190%;
+  width: 54%;
+  height: 134%;
   transform: rotate(14deg);
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.2), transparent);
-  filter: blur(14px);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgb(255 255 255 / 0.05) 22%,
+    rgb(255 255 255 / 0.19) 50%,
+    rgb(255 255 255 / 0.05) 78%,
+    transparent 100%
+  );
+  will-change: transform;
   animation: au-beam 9s cubic-bezier(0.45, 0, 0.2, 1) infinite;
 }
 
@@ -679,21 +791,25 @@
   }
 }
 
-/* hard-edged light rays crossing the card: the field reads as lit, not filled */
+/* hard-edged light rays crossing the card: the field reads as lit, not filled.
+   The sides used to be softened with a blur, which cost a re-raster per frame.
+   A mask does the same job once, at raster time, and the ray keeps its edge. */
 .au-ray {
   position: absolute;
-  top: -28%;
+  top: -14%;
   left: 14%;
-  width: 22%;
-  height: 165%;
-  background: linear-gradient(to bottom, rgb(255 255 255 / 0.3), transparent 70%);
-  filter: blur(24px);
+  width: 26%;
+  height: 136%;
+  background: linear-gradient(to bottom, rgb(255 255 255 / 0.32), rgb(255 255 255 / 0.1) 42%, transparent 72%);
+  -webkit-mask: linear-gradient(90deg, transparent, #000 32%, #000 68%, transparent);
+  mask: linear-gradient(90deg, transparent, #000 32%, #000 68%, transparent);
+  will-change: transform, opacity;
   animation: ray-breathe 11s ease-in-out infinite alternate;
 }
 
 .au-ray-2 {
   left: 56%;
-  width: 15%;
+  width: 19%;
   animation: ray-breathe-b 15s ease-in-out infinite alternate;
 }
 
@@ -719,13 +835,30 @@
   }
 }
 
-/* the beat spills past the card: two tinted fields, blurred and breathing */
+/* the beat spills past the card: two tinted fields breathing behind it.
+   This one covers the whole viewport, so a blur here was a full-screen re-raster
+   every frame — the ramp does the same work at a fraction of the cost. */
 .deck-aura {
   background-image:
-    radial-gradient(62% 44% at 26% 6%, color-mix(in oklab, var(--au-a) 58%, transparent), transparent 72%),
-    radial-gradient(58% 46% at 80% 92%, color-mix(in oklab, var(--au-b) 54%, transparent), transparent 74%),
-    radial-gradient(44% 32% at 62% 34%, rgb(255 255 255 / 0.1), transparent 70%);
-  filter: blur(42px) saturate(1.12);
+    radial-gradient(
+      62% 44% at 26% 6%,
+      color-mix(in oklab, var(--au-a) 58%, transparent) 0%,
+      color-mix(in oklab, var(--au-a) 26%, transparent) 42%,
+      transparent 82%
+    ),
+    radial-gradient(
+      58% 46% at 80% 92%,
+      color-mix(in oklab, var(--au-b) 54%, transparent) 0%,
+      color-mix(in oklab, var(--au-b) 24%, transparent) 42%,
+      transparent 82%
+    ),
+    radial-gradient(
+      44% 32% at 62% 34%,
+      rgb(255 255 255 / 0.1) 0%,
+      rgb(255 255 255 / 0.04) 46%,
+      transparent 80%
+    );
+  will-change: transform;
   animation: aura-shift 15s ease-in-out infinite alternate;
 }
 
@@ -745,26 +878,46 @@
 .deck-spot {
   background-image:
     radial-gradient(
-      26% 20% at calc(var(--lx, 0.5) * 100%) calc(var(--ly, 0.42) * 100%),
-      color-mix(in oklab, var(--au-a, #7c3aed) 62%, transparent),
-      transparent 68%
+      30% 23% at calc(var(--lx, 0.5) * 100%) calc(var(--ly, 0.42) * 100%),
+      color-mix(in oklab, var(--au-a, #7c3aed) 62%, transparent) 0%,
+      color-mix(in oklab, var(--au-a, #7c3aed) 22%, transparent) 44%,
+      transparent 80%
     ),
     radial-gradient(
-      20% 16% at calc(var(--lx, 0.5) * 100% + 9%) calc(var(--ly, 0.42) * 100% + 11%),
-      color-mix(in oklab, var(--au-b, #2b1364) 52%, transparent),
-      transparent 72%
+      24% 19% at calc(var(--lx, 0.5) * 100% + 9%) calc(var(--ly, 0.42) * 100% + 11%),
+      color-mix(in oklab, var(--au-b, #2b1364) 52%, transparent) 0%,
+      color-mix(in oklab, var(--au-b, #2b1364) 18%, transparent) 44%,
+      transparent 80%
     );
-  filter: blur(34px);
   mix-blend-mode: screen;
   opacity: calc(var(--lit, 0) * 0.5);
+}
+
+/* The spot is cursor light: `--lit` is only ever published by usePointerLight,
+   which bails out unless the device has a fine pointer. On a phone the layer sits
+   at opacity 0 for its whole life and still costs a full-screen blend pass and a
+   composited texture, so it does not get mounted at all there. */
+@media (hover: none), (pointer: coarse) {
+  .deck-spot {
+    display: none;
+  }
 }
 
 /* the bloom that opens a beat: light thrown from both edges, gone in half a second */
 .deck-flash {
   background-image:
-    radial-gradient(72% 46% at 50% 0%, color-mix(in oklab, var(--fl-a) 72%, transparent), transparent 72%),
-    radial-gradient(72% 46% at 50% 100%, color-mix(in oklab, var(--fl-b) 64%, transparent), transparent 72%);
-  filter: blur(30px) saturate(1.3);
+    radial-gradient(
+      72% 46% at 50% 0%,
+      color-mix(in oklab, var(--fl-a) 72%, transparent) 0%,
+      color-mix(in oklab, var(--fl-a) 26%, transparent) 44%,
+      transparent 80%
+    ),
+    radial-gradient(
+      72% 46% at 50% 100%,
+      color-mix(in oklab, var(--fl-b) 64%, transparent) 0%,
+      color-mix(in oklab, var(--fl-b) 22%, transparent) 44%,
+      transparent 80%
+    );
   mix-blend-mode: screen;
 }
 
@@ -789,12 +942,16 @@
   }
 }
 
+/* Light rising off the bottom edge. The sides used to be blurred; a mask gives
+   the same feather and is only drawn once, so the rise stays on the compositor. */
 .plume {
   position: absolute;
   bottom: -6%;
   height: 92%;
-  filter: blur(22px);
+  -webkit-mask: linear-gradient(90deg, transparent, #000 34%, #000 66%, transparent);
+  mask: linear-gradient(90deg, transparent, #000 34%, #000 66%, transparent);
   transform-origin: bottom center;
+  will-change: transform, opacity;
 }
 
 /* ---------- scrollbars / chrome ---------- */

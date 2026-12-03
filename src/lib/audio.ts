@@ -403,11 +403,23 @@ function flourish(): ScoreEvent {
 export interface Soundtrack {
   start: () => void;
   stop: () => void;
+  /**
+   * Park the mix where it is. A phone that loses the tab still owns the audio
+   * session, so anything left running keeps playing over whatever the user
+   * opened next. `resume` picks up on the same step, not from the top.
+   */
+  suspend: () => void;
+  resume: () => void;
   /** tell the track which beat of the deck is now on screen, and for how long */
   setSection: (index: number, holdMs?: number, kind?: string) => void;
   /** fired by the animation itself: a row landing, a bar filling, a gauge closing */
   cue: (name: CueName, step?: number) => void;
   setVolume: (v: number) => void;
+  /**
+   * A live tap on the mastered mix, so a recording of the deck carries the same
+   * music instead of a silent reel. Created on demand and reused.
+   */
+  stream: () => MediaStream | null;
   running: () => boolean;
   dispose: () => void;
 }
@@ -454,6 +466,8 @@ export function createSoundtrack(opts: { total?: number } = {}): Soundtrack | nu
   let score = scoreFor("commits");
   let volume = 0.22;
   let live = false;
+  let parked = false;
+  let recDest: MediaStreamAudioDestinationNode | null = null;
 
   /** stereo width without a second graph: pan is baked into two gains */
   function bus(pan = 0) {
@@ -747,10 +761,12 @@ export function createSoundtrack(opts: { total?: number } = {}): Soundtrack | nu
   return {
     start() {
       if (live) {
+        parked = false;
         void ctx.resume();
         return;
       }
       live = true;
+      parked = false;
       void ctx.resume();
       nextTime = ctx.currentTime + 0.1;
       step = 0;
@@ -762,10 +778,29 @@ export function createSoundtrack(opts: { total?: number } = {}): Soundtrack | nu
     stop() {
       if (!live) return;
       live = false;
+      parked = false;
       master.gain.cancelScheduledValues(ctx.currentTime);
       master.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.14);
       if (timer !== null) window.clearInterval(timer);
       timer = null;
+    },
+    suspend() {
+      if (!live || parked) return;
+      parked = true;
+      if (timer !== null) {
+        window.clearInterval(timer);
+        timer = null;
+      }
+      // freezing the clock holds every already-scheduled hit, so nothing is
+      // queued up to fire all at once when the deck comes back
+      void ctx.suspend().catch(() => undefined);
+    },
+    resume() {
+      if (!live || !parked) return;
+      parked = false;
+      void ctx.resume().catch(() => undefined);
+      nextTime = Math.max(nextTime, ctx.currentTime + 0.05);
+      timer = window.setInterval(tick, 40);
     },
     setSection(index, ms, kind) {
       const changed = index !== section;
@@ -790,7 +825,17 @@ export function createSoundtrack(opts: { total?: number } = {}): Soundtrack | nu
       volume = Math.max(0, Math.min(0.6, v));
       if (live) master.gain.setTargetAtTime(Math.max(0.0001, volume), ctx.currentTime, 0.12);
     },
-    running: () => live && ctx.state === "running",
+    running: () => live && !parked && ctx.state === "running",
+    stream() {
+      const make = ctx.createMediaStreamDestination;
+      if (!make) return null;
+      if (!recDest) {
+        recDest = make.call(ctx);
+        // taken after the compressor so a reel carries the same mix as the room
+        comp.connect(recDest);
+      }
+      return recDest.stream;
+    },
     dispose() {
       if (timer !== null) window.clearInterval(timer);
       void ctx.close().catch(() => undefined);

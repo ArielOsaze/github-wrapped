@@ -298,6 +298,7 @@ export function StoryCard({
                 center={slide.peakLabel}
                 caption={c("dial")}
                 maxWidth="min(206px, 58cqw)"
+                still={stillShot}
               />
             </Layer>
             <Layer d={7}>
@@ -460,27 +461,28 @@ function IntroBody({
 }) {
   const title = slide.name ? c("title", { name: slide.name }) : c("titleNoName");
   return (
-    /* a cover, not a centred paragraph: the announcement sits in the lower
-       third with the wordmark under a hairline, so the empty top reads as the
-       sky of the cover instead of as a card that ran out of copy.
-       The mark belongs here at 22px beside its name — at 17px, turning, alone
-       above the headline, it read as a loading indicator */
-    <div className="flex h-full flex-col justify-end gap-8">
-      <Layer d={6}>
+    /* a title card, not a stat card: the lockup, the edition and the
+       announcement sit centred in the frame and the headline is sized like the
+       cover of something. Held to the bottom third it read as the last beat of
+       the deck rather than the first, and the empty sky above it looked like
+       copy that ran out. One ring burst opens the story, then the words land */
+    <div className="flex h-full flex-col justify-center gap-10 text-center">
+      {!stillShot ? <Shockwave color="rgb(255 255 255 / 0.5)" size={430} delay={0.18} /> : null}
+      <Layer d={3} className="flex justify-center">
+        <Logo size={26} spin={!stillShot} />
+      </Layer>
+      <Layer d={7}>
         <span className="eyebrow block opacity-70">{c("eyebrow", { year: slide.year })}</span>
         <h2
           data-caption
           data-final={title}
-          className="display display-hero mt-5 text-[clamp(2.35rem,10.4cqw,3.4rem)]"
+          className="display display-hero mt-5 text-[clamp(2.5rem,12.6cqw,4.2rem)] leading-[1.03]"
         >
-          {stillShot ? title : <KineticWords text={title} delay={0.14} step={0.07} />}
+          {stillShot ? title : <KineticWords text={title} delay={0.16} step={0.075} />}
         </h2>
-        <p className="mt-5 text-[1.02rem] leading-relaxed opacity-80">
+        <p className="mx-auto mt-6 max-w-[24ch] text-[1.05rem] leading-relaxed opacity-80">
           {c("sub", { repos: slide.repos, days: slide.days })}
         </p>
-      </Layer>
-      <Layer d={3} className="border-t border-white/16 pt-5">
-        <Logo size={22} spin={!stillShot} />
       </Layer>
     </div>
   );

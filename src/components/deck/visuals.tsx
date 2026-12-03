@@ -1,12 +1,20 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { cue } from "@/lib/audio";
 import { SpringBar } from "./fx";
 
 /* ---------------------------------------------------------------- count up */
 
+/**
+ * The count writes its own digits instead of holding them in state.
+ *
+ * A number that re-renders React sixty times a second re-renders the whole beat
+ * with it — the light field, every depth plane, the bars — and on a phone that
+ * is most of the frame budget spent redrawing a tree that only needed one text
+ * node changed. The easing, the rounding and the hit on arrival are unchanged.
+ */
 export function CountUp({
   value,
   format,
@@ -19,33 +27,47 @@ export function CountUp({
   className?: string;
 }) {
   const reduce = useReducedMotion();
-  const [from, setFrom] = useState(0);
-  const raf = useRef<number | null>(null);
+  const ref = useRef<HTMLSpanElement | null>(null);
+  /* the caller builds the formatter inline, so the animation must not restart
+     because a parent re-rendered and handed it a new function identity */
+  const fmt = useRef(format);
+  fmt.current = format;
 
   useEffect(() => {
-    if (reduce) return;
+    const el = ref.current;
+    if (!el) return;
+    if (reduce) {
+      el.textContent = fmt.current(value);
+      return;
+    }
     const start = performance.now();
     /** the count stopping is the card's punchline, so it arrives with a hit */
     let struck = false;
-    const tick = (now: number) => {
+    let shown = "";
+    let raf = requestAnimationFrame(function tick(now: number) {
       const p = Math.min(1, (now - start) / duration);
-      setFrom(value * (1 - Math.pow(1 - p, 4)));
+      const text = fmt.current(p < 1 ? Math.round(value * (1 - Math.pow(1 - p, 4))) : value);
+      if (text !== shown) {
+        shown = text;
+        el.textContent = text;
+      }
       if (p < 1) {
-        raf.current = requestAnimationFrame(tick);
+        raf = requestAnimationFrame(tick);
         return;
       }
       if (!struck) {
         struck = true;
         cue("impact");
       }
-    };
-    raf.current = requestAnimationFrame(tick);
-    return () => {
-      if (raf.current !== null) cancelAnimationFrame(raf.current);
-    };
+    });
+    return () => cancelAnimationFrame(raf);
   }, [value, duration, reduce]);
 
-  return <span className={className}>{format(reduce || from >= value ? value : Math.round(from))}</span>;
+  return (
+    <span ref={ref} className={className}>
+      {reduce ? format(value) : "0"}
+    </span>
+  );
 }
 
 /* ------------------------------------------------------- language bar rows */
@@ -102,6 +124,7 @@ export function HourDial({
   center,
   caption,
   maxWidth = 290,
+  still = false,
 }: {
   histogram: number[];
   peak: number;
@@ -110,8 +133,11 @@ export function HourDial({
   caption: string;
   /** a fixed pixel dial overflows a small card, so callers pass a container unit */
   maxWidth?: number | string;
+  /** export frame: the ring arrives already drawn instead of caught mid-sweep */
+  still?: boolean;
 }) {
   const reduce = useReducedMotion();
+  const drawn = !reduce && !still;
   const max = Math.max(1, ...histogram);
   const R = 118;
   const inner = 74;
@@ -132,7 +158,7 @@ export function HourDial({
         const y1 = px(140 + Math.sin(angle) * inner);
         const x2 = px(140 + Math.cos(angle) * (inner + len));
         const y2 = px(140 + Math.sin(angle) * (inner + len));
-        return { h, x1, y1, x2, y2, n };
+        return { h, x1, y1, x2, y2, n, len: px(len) };
       }),
     [histogram, max],
   );
@@ -170,11 +196,11 @@ export function HourDial({
           stroke="rgb(255 255 255 / 0.5)"
           strokeWidth="1.2"
           strokeDasharray={`${2 * Math.PI * (inner - 8)}`}
-          initial={reduce ? false : { pathLength: 0 }}
+          initial={drawn ? { pathLength: 0 } : false}
           animate={{ pathLength: 1 }}
           transition={{ duration: 1.1, ease: [0.16, 1, 0.3, 1] }}
         />
-        {!reduce && (
+        {drawn && (
           <motion.line
             x1="140"
             y1="140"
@@ -194,8 +220,10 @@ export function HourDial({
             style={{ transformOrigin: "140px 140px" }}
           />
         )}
+        {/* twenty-four hand-driven strokes became twenty-four timers; the draw
+            is one keyframe now, offset by the hour it belongs to */}
         {bars.map((b) => (
-          <motion.line
+          <line
             key={b.h}
             x1={b.x1}
             y1={b.y1}
@@ -204,9 +232,9 @@ export function HourDial({
             stroke={b.h === peak ? "#fff" : "rgb(255 255 255 / 0.45)"}
             strokeWidth={b.h === peak ? 8 : 5}
             strokeLinecap="round"
-            initial={reduce ? false : { opacity: 0, pathLength: 0 }}
-            animate={{ opacity: 1, pathLength: 1 }}
-            transition={{ duration: 0.5, delay: 0.15 + b.h * 0.022, ease: "easeOut" }}
+            strokeDasharray={drawn ? b.len : undefined}
+            className={drawn ? "dial-bar" : undefined}
+            style={{ ["--i" as string]: b.h, ["--len" as string]: b.len } as React.CSSProperties}
           />
         ))}
       </svg>
@@ -242,7 +270,9 @@ export function RepoFan({
   const showOwner = owners.size > 1;
   return (
     <ul className="w-full space-y-2.5">
-      {items.map((it, i) => (
+      {items.map((it, i) => {
+        const w = Math.max(12, (it.commits / max) * 100);
+        return (
         <motion.li
           key={it.full}
           className="flex items-center gap-3.5 rounded-2xl px-3.5 py-3 ring-1 ring-inset ring-white/18"
@@ -270,11 +300,16 @@ export function RepoFan({
               {showOwner ? <span className="opacity-55">{it.full.split("/")[0]}/</span> : null}
               <span className="font-semibold">{it.full.split("/").slice(1).join("/")}</span>
             </span>
+            {/* the row keeps its final width and the fill is uncovered by a clip:
+                animating `width` laid out the whole standings board on every
+                frame of the spring, which is the cheapest way to drop a phone
+                to half speed */}
             <span className="mt-2 block h-[3px] w-full overflow-hidden rounded-full bg-white/18">
               <motion.span
                 className="block h-full rounded-full bg-white/80"
-                initial={reduce ? { width: `${Math.max(12, (it.commits / max) * 100)}%` } : { width: 0 }}
-                animate={{ width: `${Math.max(12, (it.commits / max) * 100)}%` }}
+                style={{ width: `${w}%` }}
+                initial={reduce ? { clipPath: `inset(0 ${100 - w}% 0 0 round 999px)` } : { clipPath: "inset(0 100% 0 0 round 999px)" }}
+                animate={{ clipPath: `inset(0 ${100 - w}% 0 0 round 999px)` }}
                 transition={{ type: "spring", stiffness: 190, damping: 18, delay: 0.4 + i * 0.13 }}
               />
             </span>
@@ -294,7 +329,8 @@ export function RepoFan({
             </span>
           </span>
         </motion.li>
-      ))}
+        );
+      })}
     </ul>
   );
 }
@@ -325,9 +361,13 @@ export function RatioBar({
       <div className="flex h-3 w-full overflow-hidden rounded-full bg-white/20">
         <motion.div
           className="h-full"
-          style={{ background: colorA, boxShadow: `0 0 18px -4px ${colorA}` }}
-          initial={reduce ? { width: `${pa}%` } : { width: 0 }}
-          animate={{ width: `${pa}%` }}
+          style={{
+            width: `${pa}%`,
+            background: colorA,
+            boxShadow: `0 0 18px -4px ${colorA}`,
+          }}
+          initial={reduce ? { clipPath: `inset(0 ${100 - pa}% 0 0)` } : { clipPath: "inset(0 100% 0 0)" }}
+          animate={{ clipPath: `inset(0 ${100 - pa}% 0 0)` }}
           transition={{
             type: "spring",
             stiffness: 180,
@@ -372,14 +412,18 @@ export function WeekBars({
         {histogram.map((n, i) => (
           <div key={i} className="flex flex-col items-center gap-1.5">
             <div className="flex h-14 w-full items-end">
+              {/* the week keeps its final height and rises into it: `height`
+                  laid the whole grid out on every frame of the spring */}
               <motion.div
                 className="w-full rounded-[4px]"
                 style={{
+                  height: `${pct(n)}%`,
+                  transformOrigin: "bottom center",
                   background: i === peak ? "#fff" : "rgb(255 255 255 / 0.32)",
                   boxShadow: i === peak ? "0 0 20px -2px rgb(255 255 255 / 0.7)" : undefined,
                 }}
-                initial={reduce ? { height: `${pct(n)}%` } : { height: 0 }}
-                animate={{ height: `${pct(n)}%` }}
+                initial={reduce ? { scaleY: 1 } : { scaleY: 0 }}
+                animate={{ scaleY: 1 }}
                 transition={{
                   type: "spring",
                   stiffness: 200,
@@ -507,10 +551,15 @@ export function ContribField({
         </div>
       ) : null}
       <svg viewBox={`0 0 ${w} ${h}`} width="100%" aria-hidden="true">
+        {/* A year is three hundred and seventy-one cells. Driving each one from
+            JavaScript meant three hundred and seventy-one style writes per
+            frame, and the beat that has the most to look at was the beat that
+            stuttered. The stagger now lives in one keyframe and a delay
+            variable, so the wave is the same and the main thread is free. */}
         {weeks.map((col, i) =>
           col.map((n, j) =>
             n < 0 ? null : (
-              <motion.rect
+              <rect
                 key={`${i}-${j}`}
                 x={i * (cell + gap)}
                 y={j * (cell + gap)}
@@ -518,14 +567,8 @@ export function ContribField({
                 height={cell}
                 rx={cell * 0.22}
                 fill={fill(n)}
-                initial={reduce || still ? { opacity: 1 } : { opacity: 0, scale: 0.4 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={
-                  reduce || still
-                    ? { duration: 0 }
-                    : { duration: 0.34, delay: 0.24 + i * 0.011 + j * 0.012, ease: "easeOut" }
-                }
-                style={{ transformBox: "fill-box", transformOrigin: "center" }}
+                className={reduce || still ? undefined : "field-cell"}
+                style={{ ["--i" as string]: 240 + i * 11 + j * 12 } as React.CSSProperties}
               />
             ),
           )

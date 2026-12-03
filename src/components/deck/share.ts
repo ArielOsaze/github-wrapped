@@ -12,9 +12,41 @@ export async function cardBlob(node: HTMLElement): Promise<Blob | null> {
       backgroundColor: undefined,
       style: { transform: "none" },
     });
-  } catch {
+  } catch (err) {
+    console.error("[share] card render failed", err);
     return null;
   }
+}
+
+/**
+ * Instagram's feed shows a portrait at 4:5, and it crops rather than letterboxes,
+ * so a feed card is cut here — centred on the type — instead of being shrunk
+ * into a frame with empty bands above and below it.
+ */
+export async function cropToFeed(blob: Blob): Promise<Blob> {
+  let img: ImageBitmap;
+  try {
+    img = await createImageBitmap(blob);
+  } catch {
+    return blob;
+  }
+  const h = Math.round((img.width * 5) / 4);
+  if (h >= img.height) {
+    img.close();
+    return blob;
+  }
+  const canvas = document.createElement("canvas");
+  canvas.width = img.width;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    img.close();
+    return blob;
+  }
+  ctx.drawImage(img, 0, -Math.round((img.height - h) / 2));
+  img.close();
+  const out = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/png"));
+  return out ?? blob;
 }
 
 export function saveBlob(blob: Blob, filename: string) {

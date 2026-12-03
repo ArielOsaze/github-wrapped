@@ -177,7 +177,13 @@ export function Plumes({ tone = "#fff" }: { tone?: string }) {
 
 /* -------------------------------------------------------------- shockwave */
 
-/** One ring expands out of the hero number as it lands. */
+/**
+ * One ring expands out of the hero number as it lands.
+ *
+ * The halo used to be a 60px box-shadow, which the browser had to re-blur at
+ * every step of the expansion. Drawn as a stop in the ring's own gradient it
+ * costs one paint, travels with the ring, and reads softer than the shadow did.
+ */
 export function Shockwave({ color = "#fff", size = 340, delay = 0.12 }: { color?: string; size?: number; delay?: number }) {
   const reduce = useReducedMotion();
   if (reduce) return null;
@@ -186,12 +192,12 @@ export function Shockwave({ color = "#fff", size = 340, delay = 0.12 }: { color?
       {[0, 1].map((i) => (
         <motion.span
           key={i}
-          className="absolute rounded-full"
+          className="absolute rounded-full will-change-transform"
           style={{
             width: size,
             height: size,
             border: `1.5px solid ${color}`,
-            boxShadow: `0 0 60px -12px ${color}`,
+            background: `radial-gradient(circle at 50% 50%, transparent 70%, color-mix(in srgb, ${color} 46%, transparent) 86%, transparent 99%)`,
           }}
           initial={{ scale: 0.24, opacity: 0.75 }}
           animate={{ scale: 1.32, opacity: 0 }}
@@ -204,17 +210,22 @@ export function Shockwave({ color = "#fff", size = 340, delay = 0.12 }: { color?
 
 /* ------------------------------------------------------------------ glare */
 
-/** A single sheen wipes across the card when the beat starts. */
+/**
+ * A single sheen wipes across the card when the beat starts.
+ *
+ * The strip is wider with a longer ramp instead of a blur: the blur had to be
+ * recomputed on every frame of the wipe, and a gradient that fades through
+ * three stops lands on the same look for one raster.
+ */
 export function Glare({ delay = 0.16 }: { delay?: number }) {
   const reduce = useReducedMotion();
   if (reduce) return null;
   return (
     <motion.span
-      className="pointer-events-none absolute -inset-y-1/3 -left-1/2 w-1/2 rotate-12"
+      className="pointer-events-none absolute -inset-y-[14%] -left-3/5 w-2/5 rotate-12 will-change-transform"
       style={{
         background:
-          "linear-gradient(90deg, transparent, rgb(255 255 255 / 0.34), transparent)",
-        filter: "blur(6px)",
+          "linear-gradient(90deg, transparent 0%, rgb(255 255 255 / 0.08) 26%, rgb(255 255 255 / 0.34) 50%, rgb(255 255 255 / 0.08) 74%, transparent 100%)",
       }}
       initial={{ x: "-40%", opacity: 0 }}
       animate={{ x: "260%", opacity: [0, 1, 0] }}
@@ -357,7 +368,14 @@ export function Tilt({ children, strength = 3 }: { children: React.ReactNode; st
 
 /* -------------------------------------------------------------- spring bar */
 
-/** Bar that grows with a spring and carries a moving highlight. */
+/**
+ * Bar that grows with a spring and carries a moving highlight.
+ *
+ * The fill is laid out at its final width and then uncovered by a clip. Growing
+ * `width` instead re-laid out the row it sits in on every frame of the spring,
+ * and five of those arriving together is how a language beat cost a phone more
+ * time than the light field behind it.
+ */
 export function SpringBar({
   share,
   color,
@@ -370,6 +388,8 @@ export function SpringBar({
   onLight?: boolean;
 }) {
   const reduce = useReducedMotion();
+  const w = Math.max(4, share * 100);
+  const shown = `inset(0 ${(100 - w).toFixed(2)}% 0 0 round 999px)`;
   return (
     <div
       className="relative h-full w-full overflow-hidden rounded-full"
@@ -378,11 +398,12 @@ export function SpringBar({
       <motion.div
         className="relative h-full overflow-hidden rounded-full"
         style={{
+          width: `${w}%`,
           background: `linear-gradient(96deg, ${color}, ${onLight ? color : "#fff"} 180%)`,
           boxShadow: `0 0 18px -4px ${color}`,
         }}
-        initial={reduce ? { width: `${Math.max(4, share * 100)}%` } : { width: 0 }}
-        animate={{ width: `${Math.max(4, share * 100)}%` }}
+        initial={reduce ? { clipPath: shown } : { clipPath: "inset(0 100% 0 0 round 999px)" }}
+        animate={{ clipPath: shown }}
         transition={
           reduce ? { duration: 0 } : { ...SPRING, delay, onComplete: () => cue("sweep") }
         }

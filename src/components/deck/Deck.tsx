@@ -8,6 +8,7 @@ import { buildSlides, type Slide } from "./slides";
 import { StoryCard } from "./StoryCard";
 import { ShareSheet } from "./ShareSheet";
 import { cardBlob, saveBlob } from "./share";
+import { canRecordReel, recordReel, type ReelBeat, type ReelHandle } from "./reel";
 import { Tilt, usePointerLight, useParallaxStage } from "./fx";
 import { createSoundtrack, cue, registerTrack, setCues, type Soundtrack } from "@/lib/audio";
 import type { WrappedStats } from "@/lib/wrapped/types";
@@ -29,6 +30,25 @@ const HOLD: Record<Slide["kind"], number> = {
   summary: 0,
 };
 
+/* A beat on film gets less time than a beat being read: the card has already
+   been seen, and a reel that runs past a minute does not get watched. Thirteen
+   of these land at ~37s, which is a story, a Reel and a Short without trimming. */
+const REEL_MS: Record<Slide["kind"], number> = {
+  intro: 3000,
+  commits: 2400,
+  language: 2400,
+  stack: 2800,
+  repo: 2400,
+  streak: 2800,
+  hours: 2800,
+  lines: 2400,
+  shipping: 2400,
+  taste: 2400,
+  born: 2400,
+  persona: 3200,
+  summary: 3400,
+};
+
 export function Deck({ stats }: { stats: WrappedStats }) {
   const { t, locale } = useT();
   const router = useRouter();
@@ -41,6 +61,10 @@ export function Deck({ stats }: { stats: WrappedStats }) {
   const [busy, setBusy] = useState<null | "save" | "capture">(null);
   const [sharing, setSharing] = useState(false);
   const [caption, setCaption] = useState("");
+  const [reel, setReel] = useState<
+    null | { phase: "render"; step: number; total: number } | { phase: "film"; pct: number }
+  >(null);
+  const abort = useRef<ReelHandle | null>(null);
   const cardRef = useRef<HTMLDivElement | null>(null);
   /** during a crossfade both cards are mounted, and React clears the exiting
       one's ref after the new one has claimed it — only a mount may claim it */
@@ -53,7 +77,10 @@ export function Deck({ stats }: { stats: WrappedStats }) {
   const last = slides.length - 1;
   const slide = slides[index];
   const hold = HOLD[slide?.kind ?? "intro"];
-  const still = busy !== null || sharing;
+  /* a reel is an export too: it freezes every card, holds the autoplay back so
+     it cannot move the arrangement out from under the camera, and keeps the
+     animation cues out of the file */
+  const still = busy !== null || sharing || reel !== null;
 
   const next = useCallback(() => setIndex((i) => Math.min(i + 1, last)), [last]);
   const prev = useCallback(() => setIndex((i) => Math.max(i - 1, 0)), []);
@@ -68,6 +95,13 @@ export function Deck({ stats }: { stats: WrappedStats }) {
     setCaption([head, t("deck.share.captionTail")].filter(Boolean).join(" "));
     setSharing(true);
   }, [t]);
+
+  /** cancelling mid-render has to hand the frozen state back, not just stop */
+  const cancelReel = useCallback(() => {
+    if (abort.current) abort.current.cancelled = true;
+    setBusy(null);
+    setReel(null);
+  }, []);
 
   /* the pointer leans the light field against the headline */
   useParallaxStage(stageRef, 1);
@@ -117,6 +151,25 @@ export function Deck({ stats }: { stats: WrappedStats }) {
     else s.start();
   }, [muted, armed]);
 
+  /* A phone keeps the audio session when the tab goes away, so the soundtrack
+     would carry on over whatever the user opened next. Parking the context
+     holds its clock rather than its place: coming back continues the bar that
+     was playing instead of starting the deck again. */
+  useEffect(() => {
+    const settle = () => {
+      const s = track.current;
+      if (!s) return;
+      if (document.visibilityState === "hidden") s.suspend();
+      else if (armed && !muted) s.resume();
+    };
+    document.addEventListener("visibilitychange", settle);
+    window.addEventListener("pagehide", settle);
+    return () => {
+      document.removeEventListener("visibilitychange", settle);
+      window.removeEventListener("pagehide", settle);
+    };
+  }, [armed, muted]);
+
   /* an export frame is silent: the cues belong to the live deck, not the PNG */
   useEffect(() => {
     setCues(!still);
@@ -139,11 +192,12 @@ export function Deck({ stats }: { stats: WrappedStats }) {
     const onKey = (e: KeyboardEvent) => {
       const field = e.target instanceof HTMLElement && /^(INPUT|TEXTAREA)$/.test(e.target.tagName);
       if (e.key === "Escape") {
-        if (sharing) setSharing(false);
+        if (reel) cancelReel();
+        else if (sharing) setSharing(false);
         else router.back();
         return;
       }
-      if (sharing || field) return;
+      if (sharing || reel || field) return;
       if (e.key === "ArrowRight" || e.key === " ") {
         e.preventDefault();
         next();
@@ -158,11 +212,12 @@ export function Deck({ stats }: { stats: WrappedStats }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [next, prev, router, sharing, openShare]);
+  }, [next, prev, router, sharing, openShare, reel, cancelReel]);
 
   if (!slide) return null;
 
   const filename = `github-wrapped-${stats.year}-${slide.kind}.png`;
+  const reelProgress = !reel ? 0 : reel.phase === "render" ? reel.step / reel.total : reel.pct;
 
   const capture = async (): Promise<Blob | null> => {
     const node = cardRef.current;
@@ -180,6 +235,67 @@ export function Deck({ stats }: { stats: WrappedStats }) {
   const saveCard = async () => {
     const blob = await capture();
     if (blob) saveBlob(blob, filename);
+  };
+
+  /* --------------------------------------------------------------- the reel */
+
+  /** a frozen card is on screen once the freeze class has painted */
+  const settle = () =>
+    new Promise<void>((done) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => window.setTimeout(done, 90))),
+    );
+
+  const makeReel = async () => {
+    if (reel) return;
+    const total = slides.length;
+    const handle: ReelHandle = { cancelled: false };
+    const from = index;
+    abort.current = handle;
+    setSharing(false);
+
+    // pass one: the thirteen cards, rasterised at story resolution one after
+    // the other, exactly as the PNG export does it for a single card
+    setReel({ phase: "render", step: 0, total });
+    const beats: ReelBeat[] = [];
+    setBusy("capture");
+    for (let i = 0; i < total; i++) {
+      if (handle.cancelled) break;
+      setIndex(i);
+      await settle();
+      const node = cardRef.current;
+      const blob = node ? await cardBlob(node) : null;
+      if (blob) beats.push({ blob, ms: REEL_MS[slides[i].kind] });
+      setReel({ phase: "render", step: i + 1, total });
+    }
+    setBusy(null);
+    if (handle.cancelled || beats.length !== total) {
+      abort.current = null;
+      setReel(null);
+      setIndex(from);
+      return;
+    }
+
+    // pass two: the camera, running in real time against the same clock the
+    // recorder reads, so the film is as long as it looks
+    setReel({ phase: "film", pct: 0 });
+    let mark = -1;
+    const out = await recordReel({
+      beats,
+      audio: muted ? null : (track.current?.stream() ?? null),
+      reduce: !!reduce,
+      handle,
+      onBeat: (i) => track.current?.setSection(i, REEL_MS[slides[i].kind], slides[i].kind),
+      onProgress: (ms, all) => {
+        const p = Math.round((ms / all) * 24) / 24;
+        if (p === mark) return;
+        mark = p;
+        setReel({ phase: "film", pct: p });
+      },
+    });
+    abort.current = null;
+    setReel(null);
+    setIndex(from);
+    if (out && typeof out !== "string") saveBlob(out.blob, `github-wrapped-${stats.year}-reel.${out.ext}`);
   };
 
   return (
@@ -337,16 +453,21 @@ export function Deck({ stats }: { stats: WrappedStats }) {
                 <motion.div
                   key={`${locale}-${index}`}
                   ref={attachCard}
-                  className="absolute inset-0"
-                  initial={
-                    reduce ? { opacity: 1 } : { opacity: 0, y: 20, scale: 0.94, filter: "blur(10px)" }
-                  }
-                  animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
-                  exit={reduce ? { opacity: 1 } : { opacity: 0, y: -16, scale: 0.965, filter: "blur(8px)" }}
+                  className="absolute inset-0 will-change-transform"
+                  /* The hand used to defocus through the change. A card is the
+                     whole light field, the grain and the type, and blurring it
+                     re-rasterised all of that twice per frame — once for the
+                     card leaving, once for the one arriving — at full phone
+                     resolution. The push is deeper instead, and the beat still
+                     arrives through light: the bloom behind it and the sheen
+                     across it are both already timed to this moment. */
+                  initial={reduce || still ? { opacity: 1 } : { opacity: 0, y: 26, scale: 0.9 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={reduce ? { opacity: 1 } : { opacity: 0, y: -22, scale: 0.93 }}
                   transition={
                     reduce
                       ? { duration: 0 }
-                      : { type: "spring", stiffness: 320, damping: 26, mass: 0.7 }
+                      : { type: "spring", stiffness: 340, damping: 27, mass: 0.7 }
                   }
                 >
                   <StoryCard
@@ -411,7 +532,50 @@ export function Deck({ stats }: { stats: WrappedStats }) {
         filename={filename}
         caption={caption}
         link={`${typeof window === "undefined" ? "" : window.location.origin}/?ref=share`}
+        onReel={() => void makeReel()}
+        reelReady={canRecordReel()}
       />
+
+      {/* the reel is filmed off the rendered cards, so this panel can sit over
+          the deck for the whole pass instead of pretending to watch it */}
+      <AnimatePresence>
+        {reel ? (
+          <motion.div
+            className="fixed inset-0 z-80 grid place-items-center bg-black/82 px-5"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: reduce ? 0 : 0.22 }}
+          >
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label={t("deck.reel.title")}
+              initial={reduce ? { opacity: 1 } : { y: 20, opacity: 0, scale: 0.97 }}
+              animate={{ y: 0, opacity: 1, scale: 1 }}
+              exit={reduce ? { opacity: 0 } : { y: 14, opacity: 0 }}
+              transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
+              className="w-full max-w-[21rem] rounded-3xl border border-white/14 bg-[#0f0f16]/95 p-6 text-center"
+            >
+              <h3 className="display text-[1.2rem]">{t("deck.reel.title")}</h3>
+              <p className="mt-2 text-[0.82rem] leading-relaxed text-white/60">
+                {reel.phase === "render"
+                  ? t("deck.reel.render", { current: reel.step, total: reel.total })
+                  : t("deck.reel.film")}
+              </p>
+              <div className="mt-5 h-[3px] overflow-hidden rounded-full bg-white/15">
+                <div
+                  className="h-full w-full origin-left rounded-full bg-white transition-transform duration-300 ease-out"
+                  style={{ transform: `scaleX(${reelProgress})` }}
+                />
+              </div>
+              <button type="button" onClick={cancelReel} className="btn-ghost mt-5 w-full text-white">
+                {t("deck.reel.cancel")}
+              </button>
+            </motion.div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
     </div>
   );
 }
