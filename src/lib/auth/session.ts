@@ -10,7 +10,7 @@ const SESSION_COOKIE = "gw_sess";
 const STATE_COOKIE = "gw_oauth_state";
 const PKCE_COOKIE = "gw_pkce";
 const RETURN_COOKIE = "gw_return";
-const INFO = "githubwrap-session-v1";
+const INFO = "github-wrapped-session-v1";
 
 export interface Session {
   token: string;

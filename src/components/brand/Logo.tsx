@@ -20,7 +20,8 @@ export function Logo({
       <Mark size={size} variant={size < 22 ? "compact" : "full"} spin={spin} />
       {word ? (
         <span className="display text-[1.05em] leading-none">
-          github<span className="opacity-60">Wrap</span>
+          GitHub{" "}
+          <span className="opacity-60">Wrapped</span>
         </span>
       ) : null}
     </span>

@@ -1,5 +1,5 @@
 /**
- * githubWrap mark.
+ * GitHub Wrapped mark.
  *
  * One gestalt, two readings: a commit graph (nodes joined by edges, one edge
  * taking a branch and merging back) bent into a circle so it also reads as a
@@ -77,7 +77,8 @@ export function Wordmark({ size = 20 }: { size?: number }) {
     <span className="inline-flex items-center gap-2.5">
       <Mark size={size} spin />
       <span className="display text-[1.05em] leading-none">
-        github<span className="opacity-60">Wrap</span>
+        GitHub{" "}
+        <span className="opacity-60">Wrapped</span>
       </span>
     </span>
   );

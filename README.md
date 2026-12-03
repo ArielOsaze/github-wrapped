@@ -1,4 +1,4 @@
-# githubWrap
+# GitHub Wrapped
 
 Turns one year of your public GitHub activity into a deck of 13 story cards,
 then lets you save any of them as a 1080×1920 image for a Story or a post.

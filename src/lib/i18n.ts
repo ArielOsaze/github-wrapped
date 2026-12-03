@@ -15,7 +15,7 @@ export const dict = {
     meta: { locale: "en", langName: "English" },
 
     nav: {
-      cards: "Example wrap",
+      cards: "Example cards",
       privacy: "Privacy",
       faq: "Questions",
       signIn: "Sign in with GitHub",
@@ -27,7 +27,7 @@ export const dict = {
     hero: {
       line1: "Press play",
       line2: "on your commit graph",
-      sub: "githubWrap turns a year of public repositories into a deck of cards you actually want to share. Commits, languages, streaks, the hour you ship, and one verdict.",
+      sub: "GitHub Wrapped turns a year of public repositories into a deck of cards you actually want to share. Commits, languages, streaks, the hour you ship, and one verdict.",
       primary: "See my coding year",
       secondary: "Watch an example first",
       note: "You pick the account, we only read what is already public.",
@@ -35,10 +35,10 @@ export const dict = {
 
     picker: {
       kicker: "Pick a year",
-      title: "The wrap runs per year",
+      title: "It runs one year at a time",
       sub: "Pick the window before authorising so the counters line up with the year you mean.",
-      label: "Wrap year",
-      confirm: "Build my wrap",
+      label: "Year",
+      confirm: "Build my year",
       demo: "Watch an example first",
       close: "Close",
       live: "running now",
@@ -78,7 +78,7 @@ export const dict = {
     },
 
     gallery: {
-      kicker: "Example wrap",
+      kicker: "Example cards",
       title: "Three of the thirteen cards, rendered from real numbers",
     },
 
@@ -124,7 +124,7 @@ export const dict = {
       progressAria: "Card {current} of {total}",
       nextAria: "Next card",
       prevAria: "Previous card",
-      closeAria: "Close the wrap",
+      closeAria: "Close the deck",
       muteOn: "Sound on",
       muteOff: "Mute",
       restart: "Play again",
@@ -239,7 +239,7 @@ export const dict = {
         copy: "Copy caption",
         copied: "Caption copied",
         note: "Instagram and Threads save the card first: their web composer has no file picker. X, Facebook and Telegram open with the caption already typed.",
-        captionTail: "My GitHub year, wrapped by githubWrap.",
+        captionTail: "My GitHub year in thirteen cards, by GitHub Wrapped.",
         targets: {
           whatsapp: "WhatsApp",
           instagram: "Instagram",
@@ -258,7 +258,7 @@ export const dict = {
         share: "Share",
         copied: "Link copied",
         copyLink: "Copy link",
-        caption: "Made with githubWrap",
+        caption: "Made with GitHub Wrapped",
         statCommits: "commits",
         statRepos: "repos",
         statDays: "active days",
@@ -312,7 +312,7 @@ export const dict = {
     },
 
     errors: {
-      notConnected: "Connect your GitHub account to build the wrap.",
+      notConnected: "Connect your GitHub account to build your year.",
       rateLimit: "GitHub throttled this run. Wait a few minutes and try again.",
       empty: "No public commit activity found for {year}. Try another year.",
       network: "The request did not finish. Check your connection.",
@@ -336,7 +336,7 @@ export const dict = {
     meta: { locale: "id", langName: "Bahasa Indonesia" },
 
     nav: {
-      cards: "Contoh wrap",
+      cards: "Contoh kartu",
       privacy: "Privasi",
       faq: "Pertanyaan",
       signIn: "Masuk lewat GitHub",
@@ -356,10 +356,10 @@ export const dict = {
 
     picker: {
       kicker: "Pilih tahunnya",
-      title: "Wrap ini jalan per tahun",
+      title: "Kilas baliknya jalan per tahun",
       sub: "Tentukan tahunnya sebelum memberi izin, biar angkanya cocok dengan tahun yang kamu maksud.",
       label: "Tahun",
-      confirm: "Bikin wrap-ku",
+      confirm: "Bikin kilas balikku",
       demo: "Lihat contohnya dulu",
       close: "Tutup",
       live: "masih jalan",
@@ -399,7 +399,7 @@ export const dict = {
     },
 
     gallery: {
-      kicker: "Contoh wrap",
+      kicker: "Contoh kartu",
       title: "Tiga dari tiga belas kartunya, semuanya dari angka asli",
     },
 
@@ -445,7 +445,7 @@ export const dict = {
       progressAria: "Kartu {current} dari {total}",
       nextAria: "Kartu berikutnya",
       prevAria: "Kartu sebelumnya",
-      closeAria: "Tutup wrap",
+      closeAria: "Tutup kilas balik",
       muteOn: "Suara aktif",
       muteOff: "Bisukan",
       restart: "Putar ulang",
@@ -560,7 +560,7 @@ export const dict = {
         copy: "Salin caption",
         copied: "Caption sudah disalin",
         note: "Instagram dan Threads menyimpan kartunya lebih dulu, karena composer web mereka tidak punya pemilih berkas. X, Facebook, dan Telegram terbuka dengan caption yang sudah terisi.",
-        captionTail: "Setahun ngoding di GitHub, dirangkum githubWrap.",
+        captionTail: "Setahun ngoding di GitHub, jadi 13 kartu. Oleh GitHub Wrapped.",
         targets: {
           whatsapp: "WhatsApp",
           instagram: "Instagram",
@@ -579,7 +579,7 @@ export const dict = {
         share: "Bagikan",
         copied: "Tautan disalin",
         copyLink: "Salin tautan",
-        caption: "Dibuat dengan githubWrap",
+        caption: "Dibuat dengan GitHub Wrapped",
         statCommits: "commit",
         statRepos: "repo",
         statDays: "hari aktif",
@@ -633,7 +633,7 @@ export const dict = {
     },
 
     errors: {
-      notConnected: "Sambungkan akun GitHub dulu untuk membuat wrap-nya.",
+      notConnected: "Sambungkan akun GitHub dulu untuk membuat kilas baliknya.",
       rateLimit: "GitHub menahan permintaan ini. Tunggu beberapa menit lalu coba lagi.",
       empty: "Tidak ada aktivitas commit publik untuk {year}. Coba tahun lain.",
       network: "Permintaannya tidak selesai. Cek koneksi kamu.",

@@ -162,7 +162,7 @@ export function Deck({ stats }: { stats: WrappedStats }) {
 
   if (!slide) return null;
 
-  const filename = `githubwrap-${stats.year}-${slide.kind}.png`;
+  const filename = `github-wrapped-${stats.year}-${slide.kind}.png`;
 
   const capture = async (): Promise<Blob | null> => {
     const node = cardRef.current;
