@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
+import { cue } from "@/lib/audio";
 import { SpringBar } from "./fx";
 
 /* ---------------------------------------------------------------- count up */
@@ -24,10 +25,19 @@ export function CountUp({
   useEffect(() => {
     if (reduce) return;
     const start = performance.now();
+    /** the count stopping is the card's punchline, so it arrives with a hit */
+    let struck = false;
     const tick = (now: number) => {
       const p = Math.min(1, (now - start) / duration);
       setFrom(value * (1 - Math.pow(1 - p, 4)));
-      if (p < 1) raf.current = requestAnimationFrame(tick);
+      if (p < 1) {
+        raf.current = requestAnimationFrame(tick);
+        return;
+      }
+      if (!struck) {
+        struck = true;
+        cue("impact");
+      }
     };
     raf.current = requestAnimationFrame(tick);
     return () => {
@@ -47,6 +57,7 @@ export function ShareBars({
   items: { name: string; share: number; color: string }[];
   onLight?: boolean;
 }) {
+  const reduce = useReducedMotion();
   return (
     <ul className="mt-2 w-full space-y-3.5">
       {items.map((item, i) => (
@@ -64,9 +75,15 @@ export function ShareBars({
           </div>
           <motion.div
             className="mt-2 h-2.5 w-full"
-            initial={{ opacity: 0, x: -12 }}
+            initial={reduce ? { opacity: 1 } : { opacity: 0, x: -12 }}
             animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.5, delay: 0.1 + i * 0.09 }}
+            transition={{
+              duration: 0.5,
+              delay: 0.1 + i * 0.09,
+              onComplete: () => {
+                if (!reduce) cue("tick", i);
+              },
+            }}
           >
             <SpringBar share={item.share} color={item.color} delay={0.14 + i * 0.09} onLight={onLight} />
           </motion.div>
@@ -91,22 +108,30 @@ export function HourDial({
   labels: string[];
   center: string;
   caption: string;
-  maxWidth?: number;
+  /** a fixed pixel dial overflows a small card, so callers pass a container unit */
+  maxWidth?: number | string;
 }) {
   const reduce = useReducedMotion();
   const max = Math.max(1, ...histogram);
   const R = 118;
   const inner = 74;
 
+  /* An SVG coordinate that differs from the server's by one float step hydrates
+     as an attribute mismatch, and React logs it as a broken tree. The dial is
+     pure trigonometry, so it gets rounded to what it is going to draw anyway. */
+  const px = (v: number) => Math.round(v * 1000) / 1000;
+
   const bars = useMemo(
     () =>
       histogram.map((n, h) => {
         const angle = (h / 24) * Math.PI * 2 - Math.PI / 2;
-        const len = 10 + (n / max) * (R - inner);
-        const x1 = 140 + Math.cos(angle) * inner;
-        const y1 = 140 + Math.sin(angle) * inner;
-        const x2 = 140 + Math.cos(angle) * (inner + len);
-        const y2 = 140 + Math.sin(angle) * (inner + len);
+        /* the bars stop short of the ring so the tallest hour cannot collide
+           with the clock label sitting outside it */
+        const len = 10 + (n / max) * (R - inner - 13);
+        const x1 = px(140 + Math.cos(angle) * inner);
+        const y1 = px(140 + Math.sin(angle) * inner);
+        const x2 = px(140 + Math.cos(angle) * (inner + len));
+        const y2 = px(140 + Math.sin(angle) * (inner + len));
         return { h, x1, y1, x2, y2, n };
       }),
     [histogram, max],
@@ -121,11 +146,13 @@ export function HourDial({
           return (
             <text
               key={i}
-              x={140 + Math.cos(a) * (R + 15)}
-              y={140 + Math.sin(a) * (R + 15)}
+              x={px(140 + Math.cos(a) * (R + 11))}
+              y={px(140 + Math.sin(a) * (R + 11))}
               fill="currentColor"
-              opacity="0.55"
-              fontSize="11"
+              opacity="0.72"
+              /* the dial renders ~0.74x at card size, so 11 landed on screen at
+                 8px and the clock labels stopped being readable */
+              fontSize="15"
               fontFamily="var(--font-mono)"
               textAnchor="middle"
               dominantBaseline="middle"
@@ -158,7 +185,12 @@ export function HourDial({
             strokeLinecap="round"
             initial={{ rotate: -90, opacity: 0 }}
             animate={{ rotate: (peak / 24) * 360 - 90, opacity: [0, 1, 0.9] }}
-            transition={{ duration: 1.35, delay: 0.3, ease: [0.32, 0, 0.16, 1] }}
+            transition={{
+              duration: 1.35,
+              delay: 0.3,
+              ease: [0.32, 0, 0.16, 1],
+              onComplete: () => cue("sweep"),
+            }}
             style={{ transformOrigin: "140px 140px" }}
           />
         )}
@@ -191,8 +223,9 @@ export function HourDial({
 /* ---------------------------------------------------------------- repo fan */
 
 /**
- * The top repositories as a held stack of cards: each one leans out on its own
- * spring, so the beat reads as a podium instead of a single line of text.
+ * The top repositories as a podium: equal rows, ranked by weight, so the beat
+ * reads as a standings board. The earlier staircase of offsets and tilts made
+ * three tidy rows look like three careless ones.
  */
 export function RepoFan({
   items,
@@ -203,43 +236,61 @@ export function RepoFan({
 }) {
   const reduce = useReducedMotion();
   const max = Math.max(1, ...items.map((i) => i.commits));
+  /* the owner is the same on every row of your own board, and repeating it
+     three times is what pushed the repo names into an ellipsis */
+  const owners = new Set(items.map((i) => i.full.split("/")[0]));
+  const showOwner = owners.size > 1;
   return (
-    <ul className="mt-6 w-full space-y-2.5">
+    <ul className="w-full space-y-2.5">
       {items.map((it, i) => (
         <motion.li
           key={it.full}
-          className="relative flex items-center gap-3 overflow-hidden rounded-2xl bg-white/12 px-3.5 py-3 ring-1 ring-inset ring-white/20 backdrop-blur-sm"
-          style={{
-            marginLeft: `${i * 10}px`,
-            marginRight: `${(items.length - 1 - i) * 4}px`,
+          className="flex items-center gap-3.5 rounded-2xl px-3.5 py-3 ring-1 ring-inset ring-white/18"
+          style={{ background: i === 0 ? "rgb(255 255 255 / 0.15)" : "rgb(255 255 255 / 0.09)" }}
+          initial={reduce ? { opacity: 1 } : { opacity: 0, y: 22 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{
+            type: "spring",
+            stiffness: 220,
+            damping: 21,
+            delay: 0.24 + i * 0.13,
+            onComplete: () => {
+              if (!reduce) cue("tick", i);
+            },
           }}
-          initial={reduce ? { opacity: 1 } : { opacity: 0, y: 26, rotate: (i - 1) * 4 + 2 }}
-          animate={{ opacity: 1, y: 0, rotate: (i - 1) * 0.9 }}
-          transition={{ type: "spring", stiffness: 210, damping: 20, delay: 0.24 + i * 0.14 }}
         >
-          <span className="display shrink-0 text-[1.05rem] leading-none opacity-55 tnum">
+          <span
+            className="display tnum w-7 shrink-0 text-center text-[1.15rem] leading-none"
+            style={{ opacity: i === 0 ? 1 : 0.6 }}
+          >
             {String(i + 1).padStart(2, "0")}
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate font-mono text-[0.86rem] leading-tight">
-              <span className="opacity-55">{it.full.split("/")[0]}/</span>
+            <span className="block truncate font-mono text-[0.84rem] leading-tight">
+              {showOwner ? <span className="opacity-55">{it.full.split("/")[0]}/</span> : null}
               <span className="font-semibold">{it.full.split("/").slice(1).join("/")}</span>
             </span>
-            <span className="mt-1.5 flex items-center gap-2">
-              <span className="h-[3px] w-9 shrink-0 rounded-full" style={{ background: it.color }} />
-              <span className="truncate text-[0.7rem] opacity-65">{it.language ?? leader}</span>
+            <span className="mt-2 block h-[3px] w-full overflow-hidden rounded-full bg-white/18">
+              <motion.span
+                className="block h-full rounded-full bg-white/80"
+                initial={reduce ? { width: `${Math.max(12, (it.commits / max) * 100)}%` } : { width: 0 }}
+                animate={{ width: `${Math.max(12, (it.commits / max) * 100)}%` }}
+                transition={{ type: "spring", stiffness: 190, damping: 18, delay: 0.4 + i * 0.13 }}
+              />
             </span>
           </span>
-          <span className="flex shrink-0 flex-col items-end gap-2 self-center">
+          <span className="flex shrink-0 flex-col items-end gap-1.5">
             <span className="tnum display text-[1.05rem] leading-none">{it.commits}</span>
-            <span className="block h-[3px] w-12 overflow-hidden rounded-full bg-white/22">
-              <motion.span
-                className="block h-full rounded-full"
-                style={{ background: it.color, boxShadow: `0 0 12px -2px ${it.color}` }}
-                initial={reduce ? { width: `${Math.max(14, (it.commits / max) * 100)}%` } : { width: 0 }}
-                animate={{ width: `${Math.max(14, (it.commits / max) * 100)}%` }}
-                transition={{ type: "spring", stiffness: 190, damping: 18, delay: 0.4 + i * 0.14 }}
-              />
+            {/* the language colour belongs on the swatch, not on the bar: a
+                blue share-bar over a warm beat read as a stray UI accent */}
+            <span className="flex items-center gap-1.5 text-[0.66rem] leading-none opacity-70">
+              {it.color ? (
+                <span
+                  className="h-1.5 w-1.5 shrink-0 rounded-full ring-1 ring-inset ring-white/30"
+                  style={{ background: it.color }}
+                />
+              ) : null}
+              <span className="max-w-[6.5rem] truncate">{it.language ?? leader}</span>
             </span>
           </span>
         </motion.li>
@@ -277,7 +328,15 @@ export function RatioBar({
           style={{ background: colorA, boxShadow: `0 0 18px -4px ${colorA}` }}
           initial={reduce ? { width: `${pa}%` } : { width: 0 }}
           animate={{ width: `${pa}%` }}
-          transition={{ type: "spring", stiffness: 180, damping: 22, delay }}
+          transition={{
+            type: "spring",
+            stiffness: 180,
+            damping: 22,
+            delay,
+            onComplete: () => {
+              if (!reduce) cue("sweep");
+            },
+          }}
         />
         <div className="h-full flex-1 bg-white/25" />
       </div>
@@ -321,7 +380,15 @@ export function WeekBars({
                 }}
                 initial={reduce ? { height: `${pct(n)}%` } : { height: 0 }}
                 animate={{ height: `${pct(n)}%` }}
-                transition={{ type: "spring", stiffness: 200, damping: 18, delay: 0.3 + i * 0.05 }}
+                transition={{
+                  type: "spring",
+                  stiffness: 200,
+                  damping: 18,
+                  delay: 0.3 + i * 0.05,
+                  onComplete: () => {
+                    if (!reduce) cue("tick", i);
+                  },
+                }}
               />
             </div>
             <span className="font-mono text-[0.6rem]" style={{ opacity: i === peak ? 1 : 0.55 }}>
@@ -353,7 +420,15 @@ export function StatChips({
           className="rounded-2xl bg-white/12 px-3 py-2.5 ring-1 ring-inset ring-white/20"
           initial={reduce ? { opacity: 1 } : { opacity: 0, y: 18, scale: 0.94 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ type: "spring", stiffness: 240, damping: 20, delay: delay + i * 0.1 }}
+          transition={{
+            type: "spring",
+            stiffness: 240,
+            damping: 20,
+            delay: delay + i * 0.1,
+            onComplete: () => {
+              if (!reduce) cue("tick", i);
+            },
+          }}
         >
           <span className="display tnum block text-[1.15rem] leading-none">{s.value}</span>
           <span className="mt-1.5 block text-[0.64rem] leading-tight opacity-70">{s.label}</span>
@@ -370,6 +445,19 @@ export function StatChips({
  * and it gives a beat a hero object instead of another number. Built from the
  * same day histogram the streak maths uses.
  */
+/**
+ * One ramp for the field and its legend. The old ramp mixed every level toward
+ * white, so on a warm slide all five swatches collapsed into one pink glow and
+ * the graph stopped being readable. This keeps the hue and moves dim → hot.
+ */
+export function fieldShade(color: string, step: number): string {
+  if (step <= 0) return "rgb(255 255 255 / 0.10)";
+  if (step === 1) return `color-mix(in oklab, ${color} 42%, rgb(255 255 255 / 0.12))`;
+  if (step === 2) return `color-mix(in oklab, ${color} 72%, rgb(255 255 255 / 0.14))`;
+  if (step === 3) return color;
+  return `color-mix(in oklab, ${color} 58%, white)`;
+}
+
 export function ContribField({
   weeks,
   max,
@@ -377,6 +465,7 @@ export function ContribField({
   still = false,
   cell = 11,
   gap = 3.4,
+  monthTicks = [],
 }: {
   weeks: number[][];
   max: number;
@@ -384,48 +473,65 @@ export function ContribField({
   still?: boolean;
   cell?: number;
   gap?: number;
+  /** week index + name, drawn as HTML so the labels stay readable at card size */
+  monthTicks?: { index: number; label: string }[];
 }) {
   const reduce = useReducedMotion();
   const cols = weeks.length;
+  /* the field draws left to right, so the music travels across it with the cells */
+  useEffect(() => {
+    if (reduce || still) return;
+    const id = window.setTimeout(() => cue("sweep"), (0.24 + cols * 0.011) * 1000);
+    return () => window.clearTimeout(id);
+  }, [cols, reduce, still]);
   const w = cols * (cell + gap) - gap;
   const h = 7 * (cell + gap) - gap;
-  const fill = (n: number) => {
-    if (n < 0) return "none";
-    if (n === 0) return "rgb(255 255 255 / 0.13)";
-    const step = Math.min(4, Math.ceil((n / Math.max(1, max)) * 4));
-    return `color-mix(in oklab, ${color} ${step * 22 + 14}%, white)`;
-  };
+  const fill = (n: number) =>
+    n < 0 ? "none" : fieldShade(color, n === 0 ? 0 : Math.min(4, Math.ceil((n / Math.max(1, max)) * 4)));
   return (
-    <svg
-      viewBox={`0 0 ${w} ${h}`}
-      width="100%"
-      aria-hidden="true"
-      style={{ maxWidth: `${Math.round(w * 1.28)}px` }}
-    >
-      {weeks.map((col, i) =>
-        col.map((n, j) =>
-          n < 0 ? null : (
-            <motion.rect
-              key={`${i}-${j}`}
-              x={i * (cell + gap)}
-              y={j * (cell + gap)}
-              width={cell}
-              height={cell}
-              rx={cell * 0.3}
-              fill={fill(n)}
-              initial={reduce || still ? { opacity: 1 } : { opacity: 0, scale: 0.4 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={
-                reduce || still
-                  ? { duration: 0 }
-                  : { duration: 0.34, delay: 0.24 + i * 0.011 + j * 0.012, ease: "easeOut" }
-              }
-              style={{ transformBox: "fill-box", transformOrigin: "center" }}
-            />
-          ),
-        ),
-      )}
-    </svg>
+    /* the field needs its own surface: cells tinted straight onto a saturated
+       gradient lose every level distinction, which is what made this read as
+       noise instead of a year of work */
+    <div className="mx-auto w-full max-w-[330px] rounded-2xl bg-black/30 px-3 pt-2.5 pb-3 ring-1 ring-inset ring-white/12">
+      {monthTicks.length ? (
+        <div className="relative mb-1.5 h-[0.9rem]">
+          {monthTicks.map((m) => (
+            <span
+              key={m.label}
+              className="absolute top-0 font-mono text-[0.6rem] uppercase tracking-[0.12em] whitespace-nowrap opacity-45"
+              style={{ left: `${((m.index * (cell + gap)) / w) * 100}%` }}
+            >
+              {m.label}
+            </span>
+          ))}
+        </div>
+      ) : null}
+      <svg viewBox={`0 0 ${w} ${h}`} width="100%" aria-hidden="true">
+        {weeks.map((col, i) =>
+          col.map((n, j) =>
+            n < 0 ? null : (
+              <motion.rect
+                key={`${i}-${j}`}
+                x={i * (cell + gap)}
+                y={j * (cell + gap)}
+                width={cell}
+                height={cell}
+                rx={cell * 0.22}
+                fill={fill(n)}
+                initial={reduce || still ? { opacity: 1 } : { opacity: 0, scale: 0.4 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={
+                  reduce || still
+                    ? { duration: 0 }
+                    : { duration: 0.34, delay: 0.24 + i * 0.011 + j * 0.012, ease: "easeOut" }
+                }
+                style={{ transformBox: "fill-box", transformOrigin: "center" }}
+              />
+            ),
+          )
+        )}
+      </svg>
+    </div>
   );
 }
 
@@ -435,14 +541,7 @@ export function FieldLegend({ color, labels }: { color: string; labels: [string,
     <div className="flex items-center justify-center gap-2">
       <span className="text-[0.68rem] opacity-55">{labels[0]}</span>
       {[0, 1, 2, 3, 4].map((s) => (
-        <span
-          key={s}
-          className="h-2.5 w-2.5 rounded-[3px]"
-          style={{
-            background:
-              s === 0 ? "rgb(255 255 255 / 0.13)" : `color-mix(in oklab, ${color} ${s * 22 + 14}%, white)`,
-          }}
-        />
+        <span key={s} className="h-2.5 w-2.5 rounded-[3px]" style={{ background: fieldShade(color, s) }} />
       ))}
       <span className="text-[0.68rem] opacity-55">{labels[1]}</span>
     </div>

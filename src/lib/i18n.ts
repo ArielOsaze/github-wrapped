@@ -1,8 +1,8 @@
 export type Locale = "en" | "id";
 
-export const LOCALES: { id: Locale; label: string }[] = [
-  { id: "en", label: "English" },
-  { id: "id", label: "Bahasa Indonesia" },
+export const LOCALES: { id: Locale; label: string; name: string }[] = [
+  { id: "en", label: "EN", name: "English" },
+  { id: "id", label: "ID", name: "Bahasa Indonesia" },
 ];
 
 /**
@@ -15,8 +15,7 @@ export const dict = {
     meta: { locale: "en", langName: "English" },
 
     nav: {
-      beats: "What you get",
-      how: "How it works",
+      cards: "Example wrap",
       privacy: "Privacy",
       faq: "Questions",
       signIn: "Sign in with GitHub",
@@ -26,87 +25,12 @@ export const dict = {
     },
 
     hero: {
-      badge: "Read-only. Public repos. Nothing stored.",
       line1: "Press play",
       line2: "on your commit graph",
-      sub: "githubWrap turns a year of public repositories into thirteen cards you actually want to share. Commits, languages, streaks, the hour you ship, and one verdict on what kind of engineer the numbers say you are.",
+      sub: "githubWrap turns a year of public repositories into a deck of cards you actually want to share. Commits, languages, streaks, the hour you ship, and one verdict.",
       primary: "See my coding year",
       secondary: "Watch an example first",
       note: "You pick the account, we only read what is already public.",
-      scroll: "Scroll",
-      demoRibbon: "Example wrap",
-    },
-
-    marquee: {
-      items: [
-        "commits",
-        "pull requests",
-        "night pushes",
-        "language mix",
-        "streaks",
-        "stars given",
-        "repos born",
-        "lines deleted",
-        "reviews",
-        "busiest month",
-      ],
-    },
-
-    beats: {
-      kicker: "The thirteen cards",
-      title: "A year in code has an arc. This follows it.",
-      sub: "Every card is computed from your own event stream. Nothing is templated flattery, and a card with no data behind it gets skipped instead of padded.",
-      items: [
-        { n: "01", title: "Total commits", body: "How much you actually shipped, counted per repository rather than guessed from a green grid." },
-        { n: "02", title: "Your language", body: "The one that carried most of your year, and the full mix underneath it." },
-        { n: "03", title: "Home base", body: "The repository you returned to more than any other." },
-        { n: "04", title: "Your rhythm", body: "Busiest month, your day of the week, and the longest unbroken run you managed." },
-        { n: "05", title: "Your hour", body: "The clock face you write most code at, in your own timezone." },
-        { n: "06", title: "Lines in, lines out", body: "Volume added and deleted, because rewriting is also progress." },
-        { n: "07", title: "Shipping", body: "Pull requests opened, merged, issues filed, reviews given." },
-        { n: "08", title: "Taste", body: "What you starred, and how many stars your own work collected back." },
-        { n: "09", title: "The verdict", body: "One archetype out of eight, decided by measured behaviour rather than a quiz." },
-      ],
-    },
-
-    how: {
-      kicker: "Four steps",
-      title: "From authorise to shareable in about half a minute",
-      steps: [
-        {
-          n: "01",
-          title: "Allow the public read",
-          body: "GitHub asks for no repository scope. The consent screen shows exactly that: nothing private is available to us.",
-        },
-        {
-          n: "02",
-          title: "We walk your year",
-          body: "Every public repository you touched in the year gets counted, then the busiest ones get read in detail for timestamps and lines.",
-        },
-        {
-          n: "03",
-          title: "Cards get built",
-          body: "Totals, histograms, streaks and the archetype are computed in your browser from the data we fetched. Progress is live, not a spinner.",
-        },
-        {
-          n: "04",
-          title: "Share the one you like",
-          body: "Export any card as a clean image sized for Stories, or save the summary card with your handle on it.",
-        },
-      ],
-    },
-
-    privacy: {
-      kicker: "What we touch",
-      title: "The permission list is genuinely short",
-      points: [
-        "No repository scope. Public data only, which is what an unauthenticated visitor can already see.",
-        "Your token is encrypted into an httpOnly cookie. Page scripts never receive it.",
-        "We do not write to GitHub. The API calls this app can make are read-only by construction.",
-        "Nothing is persisted. No database of user statistics, no analytics on your repositories.",
-        "One button revokes the whole thing at github.com/settings/connections.",
-      ],
-      footnote: "Rate limits mean a very busy account takes longer than a quiet one. Nothing gets skipped silently, the card tells you when coverage was partial.",
     },
 
     picker: {
@@ -156,19 +80,6 @@ export const dict = {
     gallery: {
       kicker: "Example wrap",
       title: "Three of the thirteen cards, rendered from real numbers",
-      sub: "These are live components fed by the demo dataset, not screenshots.",
-    },
-
-    langs: {
-      kicker: "GitHub colours",
-      title: "Languages come from your repositories, not a guess",
-      sub: "Chip and bar colours follow the language GitHub reports for each repository, so the stack card matches your repository sidebar.",
-    },
-
-    archetypes: {
-      kicker: "Eight of them",
-      title: "The verdict is a label you can argue with",
-      sub: "Every archetype is scored from measured behaviour, and the card shows the numbers that decided it.",
     },
 
     final: {
@@ -180,11 +91,9 @@ export const dict = {
     },
 
     footer: {
-      tag: "A year in review for people who push code instead of playlists.",
-      mark: "githubWrap",
-      meaning:
-        "The mark is a commit graph curled into a reel: three branches, one loop, the whole year played back.",
-      legal: "Not affiliated with GitHub or Spotify. GitHub is a trademark of its owners.",
+      tag: "A year in review for people who push code.",
+      legal: "Not affiliated with GitHub. GitHub is a trademark of its owners.",
+      powered: "Powered by Xinet Group",
       open: "Open source",
       privacy: "Privacy",
       terms: "Terms",
@@ -229,7 +138,6 @@ export const dict = {
         cta: "Start",
       },
       commits: {
-        eyebrow: "Card one",
         line: "You shipped",
         value: "{n}",
         unit: "commits",
@@ -241,7 +149,6 @@ export const dict = {
         perDay: "That is {n} on each day you showed up",
       },
       topLanguage: {
-        eyebrow: "Card two",
         line: "You lived in",
         value: "{lang}",
         sub: "{pct}% of everything you pushed this year.",
@@ -250,13 +157,11 @@ export const dict = {
         second: "Runner-up: {lang} at {pct}%.",
       },
       stack: {
-        eyebrow: "Card three",
         line: "Your stack",
         sub: "Weighted by the repositories you actually pushed to.",
         only: "You worked in one language this year.",
       },
       topRepo: {
-        eyebrow: "Card four",
         line: "Home base",
         sub: "{n} commits in {repo}.",
         detail: "More than anywhere else you touched this year.",
@@ -265,7 +170,6 @@ export const dict = {
         noLang: "no language set",
       },
       streak: {
-        eyebrow: "Card five",
         unit: "days in a row",
         month: "Busiest stretch: {month}",
         line: "{n} days straight",
@@ -276,7 +180,6 @@ export const dict = {
         legendMore: "loud",
       },
       hours: {
-        eyebrow: "Card six",
         dial: "peak hour",
         ticks: ["12a", "6a", "12p", "6p"],
         line: "You code at {hour}",
@@ -285,7 +188,6 @@ export const dict = {
         week: "Rhythm by weekday",
       },
       lines: {
-        eyebrow: "Card seven",
         line: "{add} added",
         second: "{del} deleted",
         sub: "Net {net} lines across your busiest repositories.",
@@ -295,9 +197,8 @@ export const dict = {
         ratioDel: "lines deleted",
       },
       shipping: {
-        eyebrow: "Card eight",
         unit: "pull requests",
-        line: "{opened} pull requests",
+        line: "You opened",
         sub: "{merged} of them merged, {issues} issues opened, {reviews} reviews given.",
         quiet: "You worked mostly outside pull requests this year.",
         arc: "merge rate",
@@ -306,7 +207,6 @@ export const dict = {
         chipReviews: "reviews given",
       },
       taste: {
-        eyebrow: "Card nine",
         line: "You handed out",
         value: "{n}",
         unit: "stars",
@@ -315,16 +215,14 @@ export const dict = {
         none: "No starring activity this year.",
       },
       born: {
-        eyebrow: "Card ten",
         unit: "new repositories",
-        line: "{n} new repositories",
+        line: "You started",
         sub: "Started in {year}. {kept} of them got real work after the first commit.",
         none: "You did not start anything new this year. Everything went into existing work.",
         ratioKept: "still active",
         ratioRest: "stopped at the start",
       },
       persona: {
-        eyebrow: "Card eleven",
         line: "You are",
         value: "{persona}",
         runnerUp: "Close second: {persona}",
@@ -438,8 +336,7 @@ export const dict = {
     meta: { locale: "id", langName: "Bahasa Indonesia" },
 
     nav: {
-      beats: "Isi wrap-nya",
-      how: "Cara kerjanya",
+      cards: "Contoh wrap",
       privacy: "Privasi",
       faq: "Pertanyaan",
       signIn: "Masuk lewat GitHub",
@@ -449,113 +346,38 @@ export const dict = {
     },
 
     hero: {
-      badge: "Baca saja. Repo publik. Tidak nyimpan apa-apa.",
-      line1: "Putar",
-      line2: "commit graph kamu",
-      sub: "githubWrap mengubah setahun repo publik jadi tiga belas kartu yang enak dibagikan. Commit, bahasa, streak, jam kamu paling produktif, sampai satu kesimpulan soal gaya nulis kode kamu.",
-      primary: "Lihat kilas balik coding-mu",
+      line1: "Kilas balik",
+      line2: "setahun commit kamu",
+      sub: "Setahun repo publik kamu, dirangkum jadi setumpuk kartu yang siap dibagikan. Ada commit, bahasa, streak, jam kamu paling produktif, dan satu kesimpulan.",
+      primary: "Lihat tahunku",
       secondary: "Lihat contoh dulu",
-      note: "Kamu yang izinkan, kami cuma baca yang memang sudah publik.",
-      scroll: "Geser",
-      demoRibbon: "Contoh wrap",
-    },
-
-    marquee: {
-      items: [
-        "commit",
-        "pull request",
-        "push tengah malam",
-        "campuran bahasa",
-        "streak",
-        "star yang dikasih",
-        "repo baru",
-        "baris dihapus",
-        "review",
-        "bulan paling ramai",
-      ],
-    },
-
-    beats: {
-      kicker: "Tiga belas kartu",
-      title: "Setahun coding punya alur. Ini ikut alurnya.",
-      sub: "Setiap kartu dihitung dari data kamu sendiri. Tidak ada pujian template, dan kartu yang datanya kosong dilewati, bukan diisi karangan.",
-      items: [
-        { n: "01", title: "Total commit", body: "Seberapa banyak yang benar-benar kamu kirim, dihitung per repo, bukan ditebak dari kotak hijau." },
-        { n: "02", title: "Bahasa utama", body: "Bahasa yang paling banyak menemani kerja kamu setahun, plus campuran lengkap di bawahnya." },
-        { n: "03", title: "Markas", body: "Repo yang paling sering kamu buka dan paling sering kamu kirim." },
-        { n: "04", title: "Ritme", body: "Bulan paling ramai, hari andalan, dan runtutan terpanjang yang berhasil kamu jaga." },
-        { n: "05", title: "Jam kerja", body: "Jam berapa kamu paling banyak mengirim kode, pakai zona waktu perangkatmu sendiri." },
-        { n: "06", title: "Baris masuk, baris keluar", body: "Total tambahan dan penghapusan, karena menulis ulang juga bagian dari progres." },
-        { n: "07", title: "Pengiriman", body: "Pull request yang dibuka, yang tembus merge, issue yang dibuat, review yang kamu kerjakan." },
-        { n: "08", title: "Selera", body: "Repo yang kamu star, dan berapa star yang kerja kamu sendiri dapatkan balik." },
-        { n: "09", title: "Kesimpulan", body: "Satu arketipe dari delapan, ditentukan oleh perilaku yang terukur, bukan kuis." },
-      ],
-    },
-
-    how: {
-      kicker: "Empat langkah",
-      title: "Dari izin sampai bisa dibagikan, sekitar setengah menit",
-      steps: [
-        {
-          n: "01",
-          title: "Bolehkan akses publik",
-          body: "Aplikasi ini tidak meminta scope repository. Layar izin GitHub menunjukkan itu dengan jelas: yang privat tidak bisa kami baca.",
-        },
-        {
-          n: "02",
-          title: "Kami telusuri setahunmu",
-          body: "Semua repo publik yang kamu sentuh tahun itu dihitung lebih dulu, lalu yang paling ramai dibaca detailnya buat timestamp dan jumlah baris.",
-        },
-        {
-          n: "03",
-          title: "Kartunya disusun",
-          body: "Total, histogram, streak, dan arketipe dihitung di browser kamu dari data yang baru diambil. Kemajuannya nyata, bukan spinner kosong.",
-        },
-        {
-          n: "04",
-          title: "Bagikan yang kamu suka",
-          body: "Unduh kartu mana pun jadi gambar berukuran Story, atau simpan kartu ringkasan yang sudah ada username kamu di situ.",
-        },
-      ],
-    },
-
-    privacy: {
-      kicker: "Yang bisa disentuh",
-      title: "Daftar izinnya memang pendek",
-      points: [
-        "Tanpa scope repository. Hanya data publik, persis yang sudah bisa dilihat siapa pun tanpa login.",
-        "Token kamu disalin terenkripsi ke cookie httpOnly. Script di halaman tidak pernah menerimanya.",
-        "Aplikasi ini tidak menulis apa pun ke GitHub. Semua endpoint yang bisa dipanggil bersifat baca-saja.",
-        "Tidak ada yang disimpan permanen. Tidak ada database statistik pengguna, tidak ada analitik tentang repo kamu.",
-        "Satu tombol di github.com/settings/connections mencabut semuanya kapan pun.",
-      ],
-      footnote: "Akun yang sangat sibuk butuh waktu lebih lama daripada yang sepi. Tidak ada yang disembunyikan: kalau cakupannya sebagian, kartunya bilang begitu.",
+      note: "Kamu yang kasih akses, kami cuma membaca yang sudah publik.",
     },
 
     picker: {
       kicker: "Pilih tahunnya",
       title: "Wrap ini jalan per tahun",
-      sub: "Tentukan periodenya sebelum izin, supaya angkanya cocok dengan tahun yang kamu maksud.",
+      sub: "Tentukan tahunnya sebelum memberi izin, biar angkanya cocok dengan tahun yang kamu maksud.",
       label: "Tahun",
       confirm: "Bikin wrap-ku",
       demo: "Lihat contohnya dulu",
       close: "Tutup",
       live: "masih jalan",
       done: "sudah tutup",
-      note: "GitHub hanya menyimpan riwayat commit yang terjangkau dari default branch. Kerja yang masih mengendap di branch lain tidak dihitung, dan aplikasinya bilang terus terang, bukan menggelembungkan angka.",
+      note: "GitHub hanya menyimpan riwayat commit yang terjangkau dari default branch. Kerja yang masih menumpuk di branch lain tidak dihitung, dan angkanya tidak dibesar-besarkan.",
     },
 
     faq: {
       kicker: "Pertanyaan",
-      title: "Yang sering ditanya, dijawab lurus",
+      title: "Yang sering ditanya",
       items: [
         {
           q: "Kenapa harus login segala?",
-          a: "GitHub membatasi permintaan tanpa login sampai enam puluh per jam. Itu jauh dari cukup untuk membaca setahun repository. Dengan token, batasnya naik dan commit bisa dihitung per repo, bukan ditaksir.",
+          a: "GitHub membatasi permintaan tanpa login sampai enam puluh per jam, jauh dari cukup untuk membaca setahun repository. Dengan token, batasnya naik dan commit bisa dihitung per repo, bukan ditaksir.",
         },
         {
           q: "Bisa lihat repo privat saya?",
-          a: "Tidak. Aplikasi ini tidak meminta scope repository, jadi token yang diterima memang tidak mampu membaca data privat walaupun dicoba. Semua jalur yang bisa dipanggil server ada di daftar tetap.",
+          a: "Tidak. Aplikasi ini tidak meminta scope repository, jadi token yang diterima memang tidak bisa membaca data privat. Server juga hanya boleh memanggil jalur yang sudah didaftar.",
         },
         {
           q: "Kok angka saya kecil?",
@@ -563,7 +385,7 @@ export const dict = {
         },
         {
           q: "Musiknya dari mana?",
-          a: "Dibangkitkan langsung di browser lewat Web Audio API dari pola orisinal yang pendek. Tidak ada file audio yang perlu dilisensikan, jadi Story kamu tidak akan kena bisu.",
+          a: "Dibangkitkan langsung di browser lewat Web Audio API dari pola orisinal yang pendek. Tidak ada file audio yang perlu dilisensikan, jadi kartunya aman buat Story.",
         },
         {
           q: "Tahun depan masih bisa?",
@@ -571,43 +393,28 @@ export const dict = {
         },
         {
           q: "Gambar kartunya boleh dibawa?",
-          a: "Kartu mana pun bisa diekspor ke PNG resolusi Story langsung dari browser kamu. Username dan tahun ikut digambar di kartunya, jadi tetap ada atribusinya kalau berkeliling.",
+          a: "Semua kartu bisa diekspor ke PNG resolusi Story langsung dari browser kamu. Username dan tahun ikut tercetak di kartunya, jadi kreditnya tetap menempel kalau kartunya berkeliling.",
         },
       ],
     },
 
     gallery: {
       kicker: "Contoh wrap",
-      title: "Tiga dari tiga belas kartu, dirender dari angka sungguhan",
-      sub: "Ketiganya komponen asli yang diisi data contoh, bukan tangkapan layar.",
-    },
-
-    langs: {
-      kicker: "Warna GitHub",
-      title: "Bahasa diambil dari repository-mu, bukan dari tebakan",
-      sub: "Warna chip dan batangnya mengikuti bahasa yang GitHub laporkan untuk tiap repository, jadi kartu stack-nya cocok dengan sidebar repository-mu.",
-    },
-
-    archetypes: {
-      kicker: "Ada delapan",
-      title: "Hasil penilaiannya boleh kamu bantah",
-      sub: "Setiap arketipe diskor dari perilaku yang terukur, dan kartunya memperlihatkan angka yang memutuskannya.",
+      title: "Tiga dari tiga belas kartunya, semuanya dari angka asli",
     },
 
     final: {
       title: "Setahun kamu sudah ada di GitHub",
       sub: "Cuma belum pernah diputar balik ke kamu.",
-      primary: "Lihat kilas balik coding-mu",
+      primary: "Lihat tahunku",
       secondary: "Lihat contoh",
       fine: "Sekitar tiga puluh detik. Hanya repo publik.",
     },
 
     footer: {
-      tag: "Kilas balik setahun untuk orang yang mengirim kode, bukan playlist.",
-      mark: "githubWrap",
-      meaning:
-        "Tandanya graph commit yang digulung jadi rol film: tiga branch, satu loop, setahun yang diputar ulang.",
-      legal: "Tidak berafiliasi dengan GitHub maupun Spotify. GitHub merek dagang milik pemiliknya.",
+      tag: "Kilas balik setahun buat kamu yang sibuk push kode.",
+      legal: "Tidak berafiliasi dengan GitHub. GitHub adalah merek dagang milik pemiliknya.",
+      powered: "Powered by Xinet Group",
       open: "Sumber terbuka",
       privacy: "Privasi",
       terms: "Ketentuan",
@@ -619,7 +426,7 @@ export const dict = {
         identity: "Mengenali akunmu",
         repos: "Mengumpulkan repository",
         commits: "Menghitung commit per repo",
-        detail: "Mengambil timestamp dan baris",
+        detail: "Mengambil jam dan diff",
         social: "Star, pull request, review",
         done: "Menyusun kartunya",
         error: "Ada yang gagal",
@@ -627,7 +434,7 @@ export const dict = {
       tips: [
         "Batas GitHub dihitung per jam, bukan per sesi.",
         "Akun besar memang lebih lama. Itu wajar.",
-        "Semua angka di layar berikutnya berasal dari respons API yang nyata.",
+        "Semua angka di layar berikutnya datang dari respons API yang nyata.",
       ],
       calls: "panggilan API",
       cancel: "Hentikan",
@@ -639,20 +446,19 @@ export const dict = {
       nextAria: "Kartu berikutnya",
       prevAria: "Kartu sebelumnya",
       closeAria: "Tutup wrap",
-      muteOn: "Suara menyala",
+      muteOn: "Suara aktif",
       muteOff: "Bisukan",
       restart: "Putar ulang",
       partial: "Dari {n} commit yang berhasil dibaca",
 
       intro: {
         eyebrow: "Edisi {year}",
-        title: "{name}, ini tahun kamu dalam bentuk kode",
-        titleNoName: "Ini tahun kamu dalam bentuk kode",
+        title: "{name}, setahun kamu dalam bentuk kode",
+        titleNoName: "Setahun kamu dalam bentuk kode",
         sub: "{repos} repository. {days} hari aktif. Satu rangkaian kartu.",
         cta: "Mulai",
       },
       commits: {
-        eyebrow: "Kartu satu",
         line: "Kamu mengirim",
         value: "{n}",
         unit: "commit",
@@ -661,100 +467,90 @@ export const dict = {
         down: "{pct}% lebih sepi dari tahun lalu",
         flat: "Volume hampir sama dengan tahun lalu",
         unknown: "Tahun lalu belum bisa dibandingkan",
-        perDay: "Itu {n} tiap hari kamu benar-benar muncul",
+        perDay: "Rata-rata {n} per hari saat kamu benar-benar muncul",
       },
       topLanguage: {
-        eyebrow: "Kartu dua",
-        line: "Kamu paling sering di",
+        line: "Bahasa yang paling sering muncul",
         value: "{lang}",
         sub: "{pct}% dari semua yang kamu kirim tahun ini.",
-        none: "Tidak ada sinyal bahasa dari kerja publikmu tahun ini.",
+        none: "Belum ada sinyal bahasa dari kerja publikmu tahun ini.",
         arc: "dari kodemu",
         second: "Peringkat dua: {lang} di {pct}%.",
       },
       stack: {
-        eyebrow: "Kartu tiga",
         line: "Stack kamu",
-        sub: "Dihitung dari repo yang benar-benar kamu kirimi.",
+        sub: "Dihitung dari repo yang benar-benar kamu kerjakan.",
         only: "Tahun ini kamu cuma pakai satu bahasa.",
       },
       topRepo: {
-        eyebrow: "Kartu empat",
         line: "Markas",
         sub: "{n} commit di {repo}.",
-        detail: "Lebih banyak daripada repo mana pun yang kamu sentuh tahun ini.",
-        fork: "Sebagian besar kerja kamu justru berada di dalam fork.",
+        detail: "Lebih banyak dari repo mana pun yang kamu sentuh tahun ini.",
+        fork: "Sebagian besar kerja kamu justru ada di dalam fork.",
         board: "Ke mana tahun kamu pergi",
         noLang: "belum ada bahasa",
       },
       streak: {
-        eyebrow: "Kartu lima",
         unit: "hari beruntun",
         month: "Bulan paling ramai: {month}",
         line: "{n} hari berturut-turut",
-        sub: "Runtutan terpanjangmu, mulai {date}.",
-        short: "Kamu mengirim kode pada {days} hari berbeda tahun ini.",
-        none: "Tidak ada riwayat commit yang terjangkau untuk tahun ini.",
+        sub: "Streak terpanjangmu, mulai {date}.",
+        short: "Tahun ini kamu mengirim kode di {days} hari berbeda.",
+        none: "Riwayat commit untuk tahun ini tidak terbaca.",
         legendLess: "sepi",
         legendMore: "ramai",
       },
       hours: {
-        eyebrow: "Kartu enam",
         dial: "jam puncak",
         ticks: ["00", "06", "12", "18"],
-        line: "Jam coding kamu {hour}",
-        sub: "Jam paling ramai, memakai zona waktu perangkatmu. Hari {weekday} paling padat.",
+        line: "Kamu paling sibuk jam {hour}",
+        sub: "Ini jam lokal perangkatmu. Hari {weekday} paling padat.",
         note: "Waktu lokal perangkat, bukan UTC.",
         week: "Irama per hari",
       },
       lines: {
-        eyebrow: "Kartu tujuh",
         line: "{add} ditambah",
         second: "{del} dihapus",
-        sub: "Selisih {net} baris dari repository paling sibukmu.",
-        unknown: "Volume diff tidak tersedia untuk repo publikmu tahun ini.",
-        cleaner: "Lebih banyak yang kamu hapus daripada tulis. Itu perapian, bukan mundur.",
+        sub: "Selisih {net} baris, dari repo paling sibukmu.",
+        unknown: "Diff tidak tersedia untuk repo publikmu tahun ini.",
+        cleaner: "Kamu lebih banyak menghapus daripada menulis. Itu beres-beres, bukan mundur.",
         ratioAdd: "baris masuk",
         ratioDel: "baris keluar",
       },
       shipping: {
-        eyebrow: "Kartu delapan",
         unit: "pull request",
-        line: "{opened} pull request",
-        sub: "{merged} tembus merge, {issues} issue dibuat, {reviews} review dikerjakan.",
+        line: "Kamu membuka",
+        sub: "{merged} di-merge, {issues} issue dibuat, {reviews} review selesai.",
         quiet: "Tahun ini kamu lebih banyak kerja di luar pull request.",
         arc: "tingkat merge",
         chipMerged: "ke-merge",
         chipIssues: "issue dibuat",
-        chipReviews: "review dikerjakan",
+        chipReviews: "review selesai",
       },
       taste: {
-        eyebrow: "Kartu sembilan",
-        line: "Kamu memberi",
+        line: "Kamu kasih",
         value: "{n}",
         unit: "star",
         sub: "Kerja publikmu sendiri mengumpulkan {earned} star.",
         loud: "Yang paling besar di antara yang kamu star: {repo}.",
-        none: "Tidak ada aktivitas star tahun ini.",
+        none: "Tidak ada star yang kamu kasih tahun ini.",
       },
       born: {
-        eyebrow: "Kartu sepuluh",
         unit: "repository baru",
-        line: "{n} repository baru",
-        sub: "Dimulai di {year}. {kept} di antaranya lanjut dikerjakan setelah commit pertama.",
+        line: "Kamu memulai",
+        sub: "Mulai {year}. {kept} di antaranya masih kamu kerjakan sampai sekarang.",
         none: "Tidak ada yang baru dimulai tahun ini. Semua masuk ke kerja yang sudah ada.",
         ratioKept: "masih jalan",
         ratioRest: "langsung berhenti",
       },
       persona: {
-        eyebrow: "Kartu sebelas",
         line: "Kamu ini",
         value: "{persona}",
         runnerUp: "Peringkat dua: {persona}",
       },
       share: {
         title: "Bagikan kartu ini",
-        sub: "Hasilnya keluar 1080px, siap buat Story maupun feed.",
+        sub: "Hasilnya 1080 x 1920, siap buat Story atau feed.",
         close: "Tutup",
         backdrop: "Tutup panel berbagi",
         captionLabel: "Caption",
@@ -775,9 +571,9 @@ export const dict = {
         },
       },
       summary: {
-        eyebrow: "Kartunya",
+        eyebrow: "Simpan kartunya",
         title: "{name}, {year}",
-        sub: "Disimpan jadi satu gambar, lengkap dengan username.",
+        sub: "Satu gambar, lengkap dengan username dan tahunnya.",
         download: "Simpan kartu",
         copying: "Merender",
         share: "Bagikan",
@@ -789,7 +585,7 @@ export const dict = {
         statDays: "hari aktif",
         statStreak: "hari beruntun",
         statLang: "bahasa utama",
-        statPersona: "arketipe",
+        statPersona: "tipe kamu",
       },
     },
 
@@ -800,8 +596,8 @@ export const dict = {
         why: "{languages} bahasa kamu pakai setahun, dan tidak ada satu pun yang menguasai lebih dari {topShare}%.",
       },
       "night-owl": {
-        name: "Kaum Lembur",
-        blurb: "Commit terbaiknya keluar setelah yang lain tutup laptop.",
+        name: "Anak Lembur",
+        blurb: "Commit terbaiknya keluar setelah yang lain menutup laptop.",
         why: "Jam paling ramainya {peakHour}, dan {nightShare}% commit yang terbaca masuk antara 22.00 dan 05.00.",
       },
       "shipper": {
@@ -815,8 +611,8 @@ export const dict = {
         why: "{topShare}% tahun kamu habis di {language}, dan cuma di {repos} repository.",
       },
       "maintainer": {
-        name: "Juru Rawat Kode",
-        blurb: "Codebase ditinggalkan dalam keadaan lebih rapi daripada saat ditemukan.",
+        name: "Si Perawat Kode",
+        blurb: "Kamu meninggalkan codebase lebih rapi daripada saat menemukannya.",
         why: "{reviews} review kamu kerjakan; {added} baris ditulis, {deleted} dihapus.",
       },
       "explorer": {
@@ -826,13 +622,13 @@ export const dict = {
       },
       "grinder": {
         name: "Si Ulet",
-        blurb: "Konsistensinya memang bakat utamanya.",
+        blurb: "Konsisten itu memang bakat utamanya.",
         why: "{streak} hari aktif beruntun, {days} hari kerja dalam setahun.",
       },
       "collector": {
         name: "Pemburu Star",
         blurb: "Kamu membaca lebih banyak kode daripada yang kamu tulis, dan selera itu kelihatan.",
-        why: "{stars} repository kamu beri star, {commits} commit kamu kirim.",
+        why: "{stars} repository kamu star, {commits} commit kamu kirim.",
       },
     },
 
@@ -914,6 +710,25 @@ export function persistLocale(locale: Locale) {
 
 export function nf(locale: Locale): Intl.NumberFormat {
   return new Intl.NumberFormat(locale === "id" ? "id-ID" : "en-US");
+}
+
+/**
+ * The deck numbers its cards in words. Spelled out here rather than stored per
+ * beat, because a hardcoded "Card eight" drifts the moment a beat moves.
+ */
+const CARD_WORDS: Record<Locale, string[]> = {
+  en: [
+    "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
+    "ten", "eleven", "twelve", "thirteen",
+  ],
+  id: [
+    "satu", "dua", "tiga", "empat", "lima", "enam", "tujuh", "delapan", "sembilan",
+    "sepuluh", "sebelas", "dua belas", "tiga belas",
+  ],
+};
+
+export function cardWord(n: number, locale: Locale): string {
+  return CARD_WORDS[locale][n - 1] ?? String(n);
 }
 
 /** Indonesian reads better with dot-thousands inline, so compact is explicit */

@@ -5,6 +5,8 @@ import {
   MONTHS_ID,
   WEEKDAYS,
   WEEKDAYS_ID,
+  WEEKDAYS_LONG,
+  WEEKDAYS_ID_LONG,
   hourLabel,
 } from "@/lib/wrapped/activity";
 import { compact, nf, t as translate, type Locale } from "@/lib/i18n";
@@ -79,6 +81,7 @@ export type Slide =
       peakLabel: string;
       weekday: number;
       weekdays: readonly string[];
+      weekdayName: string;
       weekdayHistogram: number[];
       sampled: number;
       partial: boolean;
@@ -227,6 +230,7 @@ export function buildSlides(stats: WrappedStats, locale: Locale): Slide[] {
     peakLabel: hourLabel(stats.peakHour, locale),
     weekday: stats.peakWeekday,
     weekdays: locale === "id" ? WEEKDAYS_ID : WEEKDAYS,
+    weekdayName: (locale === "id" ? WEEKDAYS_ID_LONG : WEEKDAYS_LONG)[stats.peakWeekday],
     weekdayHistogram: stats.weekdayHistogram,
     sampled: stats.hourHistogram.reduce((s, v) => s + v, 0),
     partial: stats.coverage.sampled,

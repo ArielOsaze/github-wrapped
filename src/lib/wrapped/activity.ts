@@ -96,14 +96,23 @@ export function rollupActivity(stamps: string[], year: number): Activity {
 
 export function hourLabel(hour: number, locale: string): string {
   const d = new Date(2026, 0, 1, hour, 0, 0);
-  return new Intl.DateTimeFormat(locale === "id" ? "id-ID" : "en-US", {
-    hour: "numeric",
-    hour12: locale !== "id",
-  }).format(d);
+  if (locale === "id") {
+    // Indonesian reads the hour as a clock time, not a bare number: "00" on its
+    // own looks like a placeholder, "00.00" reads as midnight
+    return new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(d);
+  }
+  return new Intl.DateTimeFormat("en-US", { hour: "numeric", hour12: true }).format(d);
 }
 
 export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 export const WEEKDAYS_ID = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"] as const;
+/** the bars need three letters; a sentence about your day needs the whole word */
+export const WEEKDAYS_LONG = [
+  "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday",
+] as const;
+export const WEEKDAYS_ID_LONG = [
+  "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu",
+] as const;
 export const MONTHS = [
   "January",
   "February",

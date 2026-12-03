@@ -19,10 +19,7 @@ export function Logo({
     <span className={`inline-flex items-center gap-2.5 ${className}`}>
       <Mark size={size} variant={size < 22 ? "compact" : "full"} spin={spin} />
       {word ? (
-        <span
-          className="display text-[1.05em] leading-none"
-          style={{ fontVariationSettings: '"wdth" 106, "wght" 800' }}
-        >
+        <span className="display text-[1.05em] leading-none">
           github<span className="opacity-60">Wrap</span>
         </span>
       ) : null}

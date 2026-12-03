@@ -28,9 +28,9 @@
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
 
-  --font-sans: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);
-  --font-display: var(--font-archivo), var(--font-outfit), sans-serif;
+  --font-display: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
   --breakpoint-xs: 26rem;
 
@@ -41,8 +41,10 @@
 /* ---------- slide gradients, one entry per story beat ---------- */
 
 @theme {
-  --slide-intro-a: #3a1d8f;
-  --slide-intro-b: #0b0b10;
+  /* the opening beat sets the mood for the whole deck, and at #3a1d8f over
+     #0b0b10 it read as an empty black card rather than an entrance */
+  --slide-intro-a: #7c3aed;
+  --slide-intro-b: #2b1364;
   --slide-commits-a: #ff5d3b;
   --slide-commits-b: #ff1f6f;
   --slide-stack-a: #12d6a0;
@@ -65,30 +67,77 @@
   --slide-explore-b: #6d5cf5;
   --slide-persona-a: #ff428c;
   --slide-persona-b: #7b2ff7;
-  --slide-summary-a: #14141f;
-  --slide-summary-b: #05050a;
+  /* the end card still has to read as an object: at #14141f/#05050a its own
+     edges matched the stage behind it and the card disappeared */
+  --slide-summary-a: #2a2a40;
+  --slide-summary-b: #14141d;
 }
 
 /* A slide sets --s-a / --s-b (and optional --s-c) on its root element.
    Anything inside reads the gradient from the tokens, so a language
    slide can recolour the entire beat just by overriding two vars. */
 
-/* The stage stays dark and the palette arrives as light: two wide fields
-   anchored to the top and bottom edges, so the middle band stays black and
-   the type sits on real contrast instead of on a painted rectangle. */
+/* The stage stays dark, but the palette is anchored to the card itself, so no
+   edge and no middle can fall to bare near-black. The travelling light fields
+   in Aurora only add highlights on top: if the colour arrived only through
+   them, pushing the pointer to one side vacated an edge and a black band
+   appeared there. */
 .slide-stage {
   background-color: #07070c;
-  background-image: radial-gradient(
-    120% 52% at 50% 46%,
-    color-mix(in oklab, var(--s-a) 14%, transparent),
-    transparent 72%
-  );
+  background-image:
+    radial-gradient(
+      140% 54% at 50% 0%,
+      color-mix(in oklab, var(--s-a) 46%, transparent),
+      transparent 74%
+    ),
+    radial-gradient(
+      140% 54% at 50% 100%,
+      color-mix(in oklab, var(--s-b) 42%, transparent),
+      transparent 74%
+    ),
+    radial-gradient(
+      78% 30% at 50% 50%,
+      color-mix(in oklab, var(--s-a) 20%, transparent),
+      transparent 78%
+    ),
+    linear-gradient(
+      90deg,
+      color-mix(in oklab, var(--s-a) 20%, transparent),
+      transparent 30% 70%,
+      color-mix(in oklab, var(--s-b) 20%, transparent)
+    ),
+    linear-gradient(
+      172deg,
+      color-mix(in oklab, var(--s-a) 16%, transparent),
+      transparent 38% 62%,
+      color-mix(in oklab, var(--s-b) 16%, transparent)
+    );
   color: #fff;
   isolation: isolate;
+  /* a hairline so the card always separates from the stage behind it, which on
+     the dark summary beat it otherwise matched */
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
 }
 
 .slide-stage[data-tone="light"] {
   color: #14141c;
+}
+
+/* card copy is short, so a single trailing word is very visible: `pretty` keeps
+   one word off the last line, and headings get `balance` from .display */
+.slide-stage p {
+  text-wrap: pretty;
+}
+
+/* the acuan tints its supporting copy with the beat's own hue instead of
+   running it in grey, so a card reads as one colour event rather than a white
+   label on a background. 55% into white keeps it light enough to read on every
+   beat in the set, including the dark ones. */
+.lead {
+  font-size: 0.95rem;
+  font-weight: 500;
+  line-height: 1.45;
+  color: color-mix(in oklab, var(--s-a) 55%, white);
 }
 
 .grain::after {
@@ -103,31 +152,31 @@
 
 /* ---------- typography ---------- */
 
-/* Spotify-Wrapped register: wide, black, tight. Archivo is variable, so the
-   wdth axis does the heavy lifting instead of a fake letter-spacing squeeze. */
+/* One readable grotesk end to end, and the drama comes from weight, not from a
+   second face: copy at 500, headline at 800, hero value at 900, so a card reads
+   as a sentence that gets louder rather than as three typographic systems.
+   Inter has a tall x-height and open apertures, which is what keeps a card
+   headline legible at story size. Tracking is negative but the leading is not
+   crushed: this face has real descenders (p, g, y) sitting in the copy, so a
+   two-line hero at 0.88 would have them touching the caps below. */
 .display {
   font-family: var(--font-display);
-  font-weight: 900;
-  letter-spacing: -0.042em;
-  line-height: 0.88;
-  font-variation-settings: "wdth" 118, "wght" 900;
+  font-weight: 800;
+  letter-spacing: -0.021em;
+  line-height: 1;
+  text-wrap: balance;
 }
 
 .display-hero {
-  font-variation-settings: "wdth" 125, "wght" 900;
-  letter-spacing: -0.055em;
-  line-height: 0.8;
-}
-
-.display-stack {
-  font-variation-settings: "wdth" 104, "wght" 900;
-  letter-spacing: -0.03em;
+  font-weight: 900;
+  letter-spacing: -0.032em;
   line-height: 0.94;
 }
 
 .display-xl {
-  font-variation-settings: "wdth" 122, "wght" 900;
-  letter-spacing: -0.05em;
+  font-weight: 900;
+  letter-spacing: -0.036em;
+  line-height: 0.94;
 }
 
 .tnum {
@@ -144,9 +193,11 @@
 
 /* ---------- landing ---------- */
 
+/* one measure for the whole site: wide enough to breathe, narrow enough that
+   a line of copy stays readable and the grid never hugs both edges */
 .shell {
   width: 100%;
-  max-width: 1440px;
+  max-width: 1180px;
   margin-inline: auto;
   padding-inline: 1.25rem;
 }
@@ -231,8 +282,9 @@
   font-family: var(--font-display);
   font-weight: 800;
   font-size: clamp(1.85rem, 4.4vw, 3rem);
-  letter-spacing: -0.03em;
-  line-height: 1.02;
+  letter-spacing: -0.028em;
+  line-height: 1.06;
+  text-wrap: balance;
 }
 
 .sec-sub {
@@ -277,11 +329,13 @@
   background: var(--border);
 }
 
+/* the ambient field is neutral: a violet-and-cyan mesh is the single most
+   recognisable tell of a generated page, and a lit room is white */
 .hero-glow {
   background-image:
-    radial-gradient(52% 34% at 50% -6%, rgb(255 255 255 / 0.1), transparent 70%),
-    radial-gradient(38% 26% at 16% 8%, rgb(124 58 237 / 0.16), transparent 72%),
-    radial-gradient(40% 28% at 84% 14%, rgb(56 189 248 / 0.12), transparent 74%);
+    radial-gradient(54% 34% at 50% -8%, rgb(255 255 255 / 0.09), transparent 70%),
+    radial-gradient(30% 22% at 12% 6%, rgb(255 255 255 / 0.035), transparent 72%),
+    radial-gradient(30% 22% at 88% 12%, rgb(255 255 255 / 0.03), transparent 72%);
   animation: glow-drift 22s ease-in-out infinite alternate;
 }
 
@@ -294,6 +348,81 @@
     transform: translate3d(1.6%, 1.4%, 0) scale(1.06);
     opacity: 1;
   }
+}
+
+/* ---------- pointer light ---------- */
+
+/* The cursor lights a surface instead of shoving it around. Dragging a whole
+   headline 30px per mouse move is what made the old effect read as a glitch:
+   the eye registers the type sliding, not the type responding. A field that
+   gathers where the cursor is, and an edge that catches that light, read as a
+   material with a direction to it — and both fade to nothing the moment the
+   pointer leaves, so a screenshot and a static card are untouched. */
+.hero-spot {
+  background-image:
+    radial-gradient(
+      20% 17% at calc(var(--lx, 0.5) * 100%) calc(var(--ly, 0.42) * 100%),
+      rgb(255 255 255 / 0.13),
+      transparent 64%
+    ),
+    radial-gradient(
+      44% 36% at calc(var(--lx, 0.5) * 100%) calc(var(--ly, 0.42) * 100%),
+      rgb(255 255 255 / 0.05),
+      transparent 72%
+    );
+  /* screen, not normal: over a near-black page a film painted straight on
+     reads as a stain, and the same value added to it reads as a light */
+  mix-blend-mode: screen;
+  opacity: var(--lit, 0);
+  transition: opacity 0.7s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+/* a surface that is lit where the cursor is: the wash inside, and the one-pixel
+   edge toward it. `mask-composite: exclude` keeps the ring on the border, so the
+   card gains a lit side rather than a film of white over the copy. */
+.lit {
+  position: relative;
+}
+
+.lit::before,
+.lit::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: var(--lit, 0);
+}
+
+.lit::before {
+  z-index: 2;
+  padding: 1.5px;
+  background: radial-gradient(
+    78% 52% at calc(var(--lx, 0.5) * 100%) calc(var(--ly, 0.5) * 100%),
+    rgb(255 255 255 / 0.95),
+    rgb(255 255 255 / 0.34) 34%,
+    rgb(255 255 255 / 0.1) 60%,
+    transparent 76%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+
+.lit::after {
+  z-index: 1;
+  mix-blend-mode: soft-light;
+  background: radial-gradient(
+    46% 40% at calc(var(--lx, 0.5) * 100%) calc(var(--ly, 0.5) * 100%),
+    rgb(255 255 255 / 0.3),
+    rgb(255 255 255 / 0.06) 46%,
+    transparent 72%
+  );
 }
 
 /* ---------- motion ---------- */
@@ -361,15 +490,59 @@
 }
 
 .px-ease {
-  transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.18s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
-/* stacked ghost type under a hero word: depth without an extra DOM layer */
+/* the specular that follows the pointer across a card. soft-light keeps it a
+   highlight on top of the type instead of a wash that eats the contrast, and it
+   is deliberately wide and dim: a tight bright dot reads as a mouse cursor
+   decoration, not as light. */
+.sheen {
+  border-radius: inherit;
+  background: radial-gradient(
+    52% 38% at calc(var(--mx, 0.5) * 100%) calc(var(--my, 0.5) * 100%),
+    rgb(255 255 255 / 0.24),
+    rgb(255 255 255 / 0.07) 50%,
+    transparent 78%
+  );
+  /* no transition here: --sheen is already eased per frame by the tilt, and
+     easing an eased value is what makes a highlight lag its cursor */
+  opacity: var(--sheen, 0);
+  mix-blend-mode: soft-light;
+}
+
+/* the lit edge: same light, shown only on the one-pixel border, so the card has
+   a side facing the cursor. Unmounted while a card is rasterised, so the PNG
+   export stays a flat print of the beat. */
+.rim {
+  border-radius: inherit;
+  padding: 1.25px;
+  background: radial-gradient(
+    118% 74% at calc(var(--mx, 0.5) * 100%) calc(var(--my, 0.5) * 100%),
+    rgb(255 255 255 / 0.95),
+    rgb(255 255 255 / 0.4) 30%,
+    rgb(255 255 255 / 0.14) 55%,
+    transparent 72%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: var(--sheen, 0);
+}
+
+/* stacked ghost type under a hero word: depth without an extra DOM layer.
+   Straight down, not diagonal — a side offset reads as a misprinted duplicate
+   once the word is bigger than about 3rem. */
 .echo-type {
   text-shadow:
-    0.035em 0.05em 0 rgb(255 255 255 / 0.2),
-    0.075em 0.105em 0 rgb(0 0 0 / 0.22),
-    0 0 46px rgb(255 255 255 / 0.14);
+    0 0.018em 0 rgb(255 255 255 / 0.16),
+    0 0.045em 0 rgb(0 0 0 / 0.2),
+    0 0 42px rgb(255 255 255 / 0.12);
 }
 
 /* soft light fields: the beat is lit, not painted */
@@ -412,19 +585,22 @@
   animation: au-drift-a 21s ease-in-out infinite alternate-reverse;
 }
 
-/* concentric rings pushed against an edge: the field looks emitted, not filled */
+/* concentric rings pushed against an edge: the field looks emitted, not filled.
+   These carry the beat — the acuan is a ripple of two saturated hues with a
+   dark core, and the core is exactly where the type sits, so the rings can be
+   loud without ever costing legibility. */
 .au-band {
   position: absolute;
   left: -30%;
   width: 160%;
-  height: 40%;
-  filter: blur(16px) saturate(1.25);
-  opacity: calc(0.5 * var(--au-i, 1));
+  height: 44%;
+  filter: blur(13px) saturate(1.45);
+  opacity: calc(0.74 * var(--au-i, 1));
   background-image: repeating-radial-gradient(
     62% 150% at 50% 50%,
-    var(--au-a) 0 7%,
-    color-mix(in oklab, var(--au-b) 70%, transparent) 7% 13%,
-    transparent 13% 26%
+    var(--au-a) 0 8%,
+    color-mix(in oklab, var(--au-b) 78%, transparent) 8% 15%,
+    transparent 15% 27%
   );
   animation: band-breathe 12s ease-in-out infinite alternate;
 }
@@ -562,36 +738,63 @@
   }
 }
 
+/* the room, lit by the cursor: the beat's own hues gathered under the pointer,
+   blurred and added with screen so the black stage glows instead of smearing.
+   This sits behind the card and is never rasterised with it, so a saved PNG
+   stays a flat print of the beat. */
+.deck-spot {
+  background-image:
+    radial-gradient(
+      26% 20% at calc(var(--lx, 0.5) * 100%) calc(var(--ly, 0.42) * 100%),
+      color-mix(in oklab, var(--au-a, #7c3aed) 62%, transparent),
+      transparent 68%
+    ),
+    radial-gradient(
+      20% 16% at calc(var(--lx, 0.5) * 100% + 9%) calc(var(--ly, 0.42) * 100% + 11%),
+      color-mix(in oklab, var(--au-b, #2b1364) 52%, transparent),
+      transparent 72%
+    );
+  filter: blur(34px);
+  mix-blend-mode: screen;
+  opacity: calc(var(--lit, 0) * 0.5);
+}
+
+/* the bloom that opens a beat: light thrown from both edges, gone in half a second */
+.deck-flash {
+  background-image:
+    radial-gradient(72% 46% at 50% 0%, color-mix(in oklab, var(--fl-a) 72%, transparent), transparent 72%),
+    radial-gradient(72% 46% at 50% 100%, color-mix(in oklab, var(--fl-b) 64%, transparent), transparent 72%);
+  filter: blur(30px) saturate(1.3);
+  mix-blend-mode: screen;
+}
+
+/* the hero number sits slightly off square, the way the acuan sets its verdicts */
+.hero-tilt {
+  display: inline-block;
+  transform: rotate(-1.6deg);
+}
+
+/* the closing beat keeps asking for the share, quietly */
+.cta-pulse {
+  animation: cta-pulse 2.1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes cta-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(255 255 255 / 0.34);
+  }
+  55% {
+    box-shadow: 0 0 0 12px rgb(255 255 255 / 0);
+  }
+}
+
 .plume {
   position: absolute;
   bottom: -6%;
   height: 92%;
   filter: blur(22px);
   transform-origin: bottom center;
-}
-
-/* travelling highlight inside a label */
-.shiny {
-  background-image: linear-gradient(
-    100deg,
-    currentColor 26%,
-    rgb(255 255 255 / 0.95) 46%,
-    currentColor 64%
-  );
-  background-size: 240% 100%;
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
-  animation: shiny-slide var(--shiny-d, 4.2s) linear infinite;
-}
-
-@keyframes shiny-slide {
-  from {
-    background-position: 180% 0;
-  }
-  to {
-    background-position: -80% 0;
-  }
 }
 
 /* ---------- scrollbars / chrome ---------- */

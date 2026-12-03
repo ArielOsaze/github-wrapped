@@ -1,21 +1,19 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, Geist_Mono, Outfit } from "next/font/google";
+import { Geist_Mono, Inter } from "next/font/google";
 import "./globals.css";
 
 /* Both families are SIL Open Font License (free for commercial use) and are
-   self-hosted by next/font, so the share export can inline them. */
-const outfit = Outfit({
-  variable: "--font-outfit",
+   self-hosted by next/font, so the share export can inline them.
+   Inter is the readable grotesk: neutral letterforms, tall x-height, and a real
+   900 for the hero numbers, so a card headline stays legible at story size.
+   One family end to end — copy line, headline, hero number — because the drama
+   in this deck comes from weight, not from a second face. Geist Mono stays for
+   code identifiers, because repo names and clock labels are the one place a
+   monospace is the honest choice on a GitHub product. */
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
   weight: "variable",
-  display: "swap",
-});
-
-const archivo = Archivo({
-  variable: "--font-archivo",
-  subsets: ["latin"],
-  weight: "variable",
-  axes: ["wdth"],
   display: "swap",
 });
 
@@ -29,12 +27,12 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "githubWrap — your coding year, wrapped",
   description:
-    "A Spotify Wrapped for your GitHub. Sign in, pick the public repos you allow, and get a shareable year in review: commits, languages, streaks, the hour you ship, and what kind of engineer it says you are.",
+    "Sign in with GitHub, pick the public repos you allow, and get a shareable year in review: commits, languages, streaks, the hour you ship, and what kind of engineer it adds up to.",
   metadataBase: new URL("https://githubwrap.vercel.app"),
   openGraph: {
     title: "githubWrap — your coding year, wrapped",
     description:
-      "Your GitHub year in review, told like an album drop. Public repos only, read-only, shareable.",
+      "Your GitHub year in review, as a story of thirteen cards. Public repos only, read-only, shareable.",
     type: "website",
     locale: "en_US",
   },
@@ -54,7 +52,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${outfit.variable} ${geistMono.variable} ${archivo.variable} h-full antialiased`}
+      className={`${inter.variable} ${geistMono.variable} h-full antialiased`}
       style={{ colorScheme: "dark" }}
     >
       <body className="flex min-h-full flex-col bg-background text-foreground">

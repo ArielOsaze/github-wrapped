@@ -76,10 +76,7 @@ export function Wordmark({ size = 20 }: { size?: number }) {
   return (
     <span className="inline-flex items-center gap-2.5">
       <Mark size={size} spin />
-      <span
-        className="display text-[1.05em] leading-none"
-        style={{ fontVariationSettings: '"wdth" 106, "wght" 800' }}
-      >
+      <span className="display text-[1.05em] leading-none">
         github<span className="opacity-60">Wrap</span>
       </span>
     </span>

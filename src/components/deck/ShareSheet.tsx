@@ -12,6 +12,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useT } from "@/components/LocaleProvider";
+import { cue } from "@/lib/audio";
 import { saveBlob, shareBlob } from "./share";
 
 type Target = "whatsapp" | "instagram" | "x" | "threads" | "facebook" | "telegram";
@@ -163,6 +164,15 @@ export function ShareSheet({
       setCopied(false);
     }
   };
+
+  /* the sheet is the one place a beat leaves the deck, so it opens on the same
+     air the cards arrive on rather than in silence */
+  useEffect(() => {
+    if (!open || reduce) return;
+    cue("sweep");
+    const id = window.setTimeout(() => cue("pop"), 130);
+    return () => window.clearTimeout(id);
+  }, [open, reduce]);
 
   return (
     <AnimatePresence>

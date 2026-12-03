@@ -18,6 +18,7 @@ function LangSwitch() {
           key={l.id}
           type="button"
           aria-pressed={locale === l.id}
+          aria-label={l.name}
           onClick={() => setLocale(l.id as Locale)}
           className={`focus-ring rounded-full px-2.5 py-1.5 text-[0.75rem] font-semibold transition-colors ${
             locale === l.id
@@ -42,8 +43,7 @@ export function Nav({ years }: { years: number[] }) {
         </a>
         <nav aria-label="Section" className="hidden items-center gap-7 lg:flex">
           {[
-            ["#beats", t("nav.beats")],
-            ["#how", t("nav.how")],
+            ["#cards", t("nav.cards")],
             ["#privacy", t("nav.privacy")],
             ["#faq", t("nav.faq")],
           ].map(([href, label]) => (

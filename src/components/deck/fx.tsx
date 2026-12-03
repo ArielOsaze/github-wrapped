@@ -9,28 +9,27 @@
  * slow ambient loop that the deck freezes while exporting.
  */
 
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
-import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
+import { useEffect, useMemo, useRef, type RefObject } from "react";
+import { motion, useReducedMotion } from "motion/react";
+import { cue } from "@/lib/audio";
 
 export const SETTLE = { duration: 0.62, ease: [0.16, 1, 0.3, 1] } as const;
 const SPRING = { type: "spring", stiffness: 200, damping: 24, mass: 0.8 } as const;
 
 /* ------------------------------------------------------------ split reveal */
 
-/** Words lift out of a blur, one behind the other. */
+/** Words lift into place, one behind the other. */
 export function SplitText({
   text,
   className,
   delay = 0,
   step = 0.055,
-  blur = 10,
   y = 18,
 }: {
   text: string;
   className?: string;
   delay?: number;
   step?: number;
-  blur?: number;
   y?: number;
 }) {
   const reduce = useReducedMotion();
@@ -38,11 +37,15 @@ export function SplitText({
   return (
     <span className={className} aria-label={text}>
       {words.map((w, i) => (
-        <span key={`${w}-${i}`} className="inline-block overflow-hidden align-bottom" aria-hidden="true">
+        <span
+          key={`${w}-${i}`}
+          className="inline-block -mb-[0.2em] overflow-hidden pb-[0.2em] align-bottom"
+          aria-hidden="true"
+        >
           <motion.span
             className="inline-block will-change-transform"
-            initial={reduce ? { opacity: 1 } : { opacity: 0, y, filter: `blur(${blur}px)` }}
-            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            initial={reduce ? { opacity: 1 } : { opacity: 0, y }}
+            animate={{ opacity: 1, y: 0 }}
             transition={
               reduce
                 ? { duration: 0 }
@@ -58,92 +61,6 @@ export function SplitText({
   );
 }
 
-/* --------------------------------------------------------------- scramble */
-
-/** Letters roll through noise and lock left to right: the verdict beat. */
-export function Scramble({
-  text,
-  className,
-  duration = 820,
-  delay = 0,
-  frozen = false,
-}: {
-  text: string;
-  className?: string;
-  duration?: number;
-  delay?: number;
-  /** the export frame shows the settled word, never the noise */
-  frozen?: boolean;
-}) {
-  const reduce = useReducedMotion();
-  const [shown, setShown] = useState<string | null>(null);
-  const raf = useRef<number | null>(null);
-
-  useEffect(() => {
-    if (reduce || frozen) return;
-    const pool = "abcdefghijklmnopqrstuvwxyz0123456789/{}[]<>#$%*";
-    let start = 0;
-    let cancelled = false;
-    const tick = (now: number) => {
-      if (cancelled) return;
-      if (!start) start = now;
-      const waited = now - start - delay * 1000;
-      if (waited < 0) {
-        raf.current = requestAnimationFrame(tick);
-        return;
-      }
-      const p = Math.min(1, waited / duration);
-      const locked = Math.floor(p * text.length);
-      let out = text.slice(0, locked);
-      for (let i = locked; i < text.length; i++) {
-        out += text[i] === " " ? " " : pool[(Math.random() * pool.length) | 0];
-      }
-      setShown(out);
-      if (p < 1) raf.current = requestAnimationFrame(tick);
-      else setShown(text);
-    };
-    raf.current = requestAnimationFrame(tick);
-    return () => {
-      cancelled = true;
-      if (raf.current !== null) cancelAnimationFrame(raf.current);
-    };
-  }, [text, duration, delay, reduce, frozen]);
-
-  // the first paint is already noise, so the answer never flashes early
-  const mask = useMemo(
-    () =>
-      text
-        .split("")
-        .map((ch, i) =>
-          ch === " " ? " " : "abcdefghijklmnopqrstuvwxyz0123456789"[((ch.charCodeAt(0) * 7 + i * 13) % 36)],
-        )
-        .join(""),
-    [text],
-  );
-  const value = reduce || frozen ? text : (shown ?? mask);
-
-  return <span className={className}>{value}</span>;
-}
-
-/* ----------------------------------------------------------------- shiny */
-
-/** A specular band keeps sliding across the label. */
-export function ShinyText({
-  children,
-  className,
-  duration = 4.2,
-}: {
-  children: React.ReactNode;
-  className?: string;
-  duration?: number;
-}) {
-  return (
-    <span className={`shiny ${className ?? ""}`} style={{ ["--shiny-d" as string]: `${duration}s` }}>
-      {children}
-    </span>
-  );
-}
-
 /* ---------------------------------------------------------------- aurora */
 
 /**
@@ -155,7 +72,7 @@ export function Aurora({
   b,
   className,
   intensity = 1,
-  d = -26,
+  d = -12,
   variant = "field",
 }: {
   a: string;
@@ -168,31 +85,39 @@ export function Aurora({
 }) {
   return (
     <div
-      className={`au-stage pointer-events-none absolute inset-0 overflow-hidden px ${className ?? ""}`}
+      className={`au-stage pointer-events-none absolute inset-0 overflow-hidden ${className ?? ""}`}
       style={{
         ["--au-a" as string]: a,
         ["--au-b" as string]: b,
         ["--au-i" as string]: String(intensity),
-        ["--d" as string]: String(d),
       }}
       aria-hidden="true"
     >
-      {variant === "field" || variant === "both" ? (
-        <>
-          <span className="au-blob au-1" />
-          <span className="au-blob au-2" />
-          <span className="au-blob au-3" />
-        </>
-      ) : null}
-      {variant === "band" || variant === "both" ? (
-        <>
-          <span className="au-band au-band-top" />
-          <span className="au-band au-band-bottom" />
-        </>
-      ) : null}
-      <span className="au-beam" />
-      <span className="au-ray" />
-      <span className="au-ray au-ray-2" />
+      {/* the clip box stays pinned to the card and only the light inside it
+          travels; translating the box itself uncovers the base and reads as a
+          black strip along the edge once the pointer reaches the side. The box
+          is oversized so a full-strength lean never pulls a field off an edge. */}
+      <div
+        className="px absolute -inset-[26%]"
+        style={{ ["--d" as string]: String(d) }}
+      >
+        {variant === "field" || variant === "both" ? (
+          <>
+            <span className="au-blob au-1" />
+            <span className="au-blob au-2" />
+            <span className="au-blob au-3" />
+          </>
+        ) : null}
+        {variant === "band" || variant === "both" ? (
+          <>
+            <span className="au-band au-band-top" />
+            <span className="au-band au-band-bottom" />
+          </>
+        ) : null}
+        <span className="au-beam" />
+        <span className="au-ray" />
+        <span className="au-ray au-ray-2" />
+      </div>
     </div>
   );
 }
@@ -215,7 +140,11 @@ export function Land({
       className={`inline-block will-change-transform ${className ?? ""}`}
       initial={reduce ? { opacity: 1 } : { opacity: 0, y: "0.36em", scale: 0.82, filter: "blur(12px)" }}
       animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
-      transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 230, damping: 17, mass: 0.9, delay }}
+      transition={
+        reduce
+          ? { duration: 0 }
+          : { type: "spring", stiffness: 230, damping: 17, mass: 0.9, delay, onComplete: () => cue("pop") }
+      }
     >
       {children}
     </motion.span>
@@ -321,95 +250,108 @@ export function Rings({ color = "#fff", count = 3 }: { color?: string; count?: n
   );
 }
 
-/* ------------------------------------------------------------ trail lines */
-
-/** Floating lines that drift like a commit graph, for the repo beat. */
-export function TrailLines({ color = "#fff" }: { color?: string }) {
-  const reduce = useReducedMotion();
-  return (
-    <svg viewBox="0 0 300 300" className="pointer-events-none absolute inset-0 h-full w-full opacity-40" aria-hidden="true">
-      {[0, 1, 2].map((i) => {
-        const d = `M-20 ${86 + i * 62} C 70 ${40 + i * 62}, 150 ${150 + i * 44}, 320 ${72 + i * 58}`;
-        return (
-          <motion.path
-            key={i}
-            d={d}
-            fill="none"
-            stroke={color}
-            strokeWidth="1.4"
-            strokeLinecap="round"
-            opacity="0.5"
-            initial={reduce ? { pathLength: 1, opacity: 0.5 } : { pathLength: 0, opacity: 0 }}
-            animate={{ pathLength: 1, opacity: 0.5 }}
-            transition={{ duration: 1.9, delay: 0.12 + i * 0.2, ease: [0.16, 1, 0.3, 1] }}
-          />
-        );
-      })}
-    </svg>
-  );
-}
-
 /* ------------------------------------------------------------------ tilt */
 
-/** Desktop-only pointer lean. Touch never gets a transform it can't undo. */
-export function Tilt({ children, strength = 7 }: { children: React.ReactNode; strength?: number }) {
+/**
+ * Desktop-only pointer lean. The lean is damped in a rAF loop instead of being
+ * written straight from the event: a raw transform per pointermove either
+ * re-renders React on every pixel or, if a CSS transition is used to smooth
+ * it, rubber-bands half a second behind the cursor. The rect is measured from
+ * the untransformed parent, because measuring a tilted box feeds its own skew
+ * back into the next reading and the card starts to wander.
+ */
+export function Tilt({ children, strength = 3 }: { children: React.ReactNode; strength?: number }) {
   const reduce = useReducedMotion();
   const ref = useRef<HTMLDivElement | null>(null);
-  const [t, setT] = useState("");
 
   useEffect(() => {
     if (reduce || !matchMedia("(hover: hover) and (pointer: fine)").matches) return;
     const el = ref.current;
     if (!el) return;
-    const move = (e: PointerEvent) => {
-      const r = el.getBoundingClientRect();
-      const px = (e.clientX - r.left) / r.width - 0.5;
-      const py = (e.clientY - r.top) / r.height - 0.5;
-      setT(`perspective(1100px) rotateY(${px * strength}deg) rotateX(${-py * strength}deg)`);
+    const host = el.parentElement ?? el;
+    const want = { x: 0, y: 0, mx: 0.5, my: 0.5, s: 0, near: 0 };
+    /* the light is smoothed on the same clock as the tilt: a specular that
+       arrives instantly while the card is still leaning makes the highlight
+       look painted on, which is most of what made this feel cheap */
+    const now = { x: 0, y: 0, mx: 0.5, my: 0.5, s: 0, near: 0 };
+    let frame = 0;
+
+    const ease = (k: keyof typeof want, target: number, f: number) => {
+      const d = target - now[k];
+      now[k] = Math.abs(d) < 0.0008 ? target : now[k] + d * f;
+      return now[k];
     };
-    const leave = () => setT("");
-    el.addEventListener("pointermove", move);
-    el.addEventListener("pointerleave", leave);
+
+    const step = () => {
+      const f = 0.22;
+      const x = ease("x", want.x, f);
+      const y = ease("y", want.y, f);
+      const mx = ease("mx", want.mx, 0.16);
+      const my = ease("my", want.my, 0.16);
+      const s = ease("s", want.s, 0.18);
+      const near = ease("near", want.near, 0.12);
+      const settled =
+        x === want.x && y === want.y && mx === want.mx && my === want.my && s === want.s && near === want.near;
+      frame = settled ? 0 : requestAnimationFrame(step);
+      el.style.transform =
+        `perspective(1600px) rotateY(${(x * strength).toFixed(3)}deg)` +
+        ` rotateX(${(-y * strength).toFixed(3)}deg) scale(${(1 + s * 0.005).toFixed(4)})`;
+      el.style.setProperty("--mx", mx.toFixed(3));
+      el.style.setProperty("--my", my.toFixed(3));
+      /* the brightness of the card is the distance to the cursor, so the beat
+         dims as the pointer walks away instead of holding one pose until the
+         cursor leaves the stage entirely */
+      el.style.setProperty("--sheen", near.toFixed(3));
+    };
+
+    const move = (e: PointerEvent) => {
+      /* the pointer is clamped to the card, so the lean stops growing once the
+         cursor leaves it — a card that keeps rotating toward empty page reads as
+         a broken magnet rather than a lit object */
+      const inner = el.firstElementChild;
+      const c = inner ? inner.getBoundingClientRect() : host.getBoundingClientRect();
+      const mx = Math.min(1, Math.max(0, (e.clientX - c.left) / c.width));
+      const my = Math.min(1, Math.max(0, (e.clientY - c.top) / c.height));
+      /* distance measured in card widths: 0 anywhere inside the card, and one
+         card width per unit outside it, so the falloff is the same shape on a
+         phone and on a desktop stage */
+      const dx = Math.max(0, c.left - e.clientX, e.clientX - c.right) / c.width;
+      const dy = Math.max(0, c.top - e.clientY, e.clientY - c.bottom) / c.height;
+      const near = 1 / (1 + Math.hypot(dx, dy) * 2.1);
+      want.x = (mx - 0.5) * 2 * near;
+      want.y = (my - 0.5) * 2 * near;
+      want.mx = mx;
+      want.my = my;
+      want.near = near;
+      want.s = 1;
+      if (!frame) frame = requestAnimationFrame(step);
+    };
+
+    const leave = () => {
+      want.x = 0;
+      want.y = 0;
+      want.mx = 0.5;
+      want.my = 0.5;
+      want.s = 0;
+      want.near = 0;
+      if (!frame) frame = requestAnimationFrame(step);
+    };
+
+    host.addEventListener("pointermove", move);
+    host.addEventListener("pointerleave", leave);
     return () => {
-      el.removeEventListener("pointermove", move);
-      el.removeEventListener("pointerleave", leave);
+      host.removeEventListener("pointermove", move);
+      host.removeEventListener("pointerleave", leave);
+      if (frame) cancelAnimationFrame(frame);
+      el.style.transform = "";
+      el.style.setProperty("--sheen", "0");
     };
   }, [strength, reduce]);
 
   return (
-    <div
-      ref={ref}
-      className="h-full w-full transition-transform duration-300 ease-out"
-      style={{ transform: t || undefined }}
-    >
+    <div ref={ref} className="h-full w-full transform-gpu will-change-transform" style={{ ["--sheen" as string]: "0" }}>
       {children}
     </div>
-  );
-}
-
-/* ---------------------------------------------------------------- reveal */
-
-/** Scroll entrance for the landing, so the page assembles as you read it. */
-export function Reveal({
-  children,
-  delay = 0,
-  className,
-}: {
-  children: React.ReactNode;
-  delay?: number;
-  className?: string;
-}) {
-  const reduce = useReducedMotion();
-  return (
-    <motion.div
-      className={className}
-      initial={reduce ? { opacity: 1 } : { opacity: 0, y: 22, filter: "blur(8px)" }}
-      whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-      viewport={{ once: true, margin: "-12% 0px -8% 0px" }}
-      transition={{ duration: 0.7, delay, ease: [0.16, 1, 0.3, 1] }}
-    >
-      {children}
-    </motion.div>
   );
 }
 
@@ -429,26 +371,34 @@ export function SpringBar({
 }) {
   const reduce = useReducedMotion();
   return (
-    <div className="relative h-full w-full overflow-hidden rounded-full">
+    <div
+      className="relative h-full w-full overflow-hidden rounded-full"
+      style={{ background: onLight ? "rgb(0 0 0 / 0.1)" : "rgb(255 255 255 / 0.12)" }}
+    >
       <motion.div
-        className="h-full rounded-full"
+        className="relative h-full overflow-hidden rounded-full"
         style={{
           background: `linear-gradient(96deg, ${color}, ${onLight ? color : "#fff"} 180%)`,
           boxShadow: `0 0 18px -4px ${color}`,
         }}
         initial={reduce ? { width: `${Math.max(4, share * 100)}%` } : { width: 0 }}
         animate={{ width: `${Math.max(4, share * 100)}%` }}
-        transition={reduce ? { duration: 0 } : { ...SPRING, delay }}
-      />
-      {!reduce && (
-        <motion.span
-          className="absolute inset-y-0 w-1/3 rounded-full"
-          style={{ background: "linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent)" }}
-          initial={{ x: "-120%" }}
-          animate={{ x: "420%" }}
-          transition={{ duration: 1.5, delay: delay + 0.5, ease: "easeInOut" }}
-        />
-      )}
+        transition={
+          reduce ? { duration: 0 } : { ...SPRING, delay, onComplete: () => cue("sweep") }
+        }
+      >
+        {/* the shine lives inside the filled part: travelling over the empty
+            track read as a loose grey pill that had nothing to do with the bar */}
+        {!reduce && (
+          <motion.span
+            className="absolute inset-y-0 w-1/2 rounded-full"
+            style={{ background: "linear-gradient(90deg, transparent, rgb(255 255 255 / 0.5), transparent)" }}
+            initial={{ x: "-160%" }}
+            animate={{ x: "260%" }}
+            transition={{ duration: 1.1, delay: delay + 0.45, ease: "easeInOut" }}
+          />
+        )}
+      </motion.div>
     </div>
   );
 }
@@ -494,6 +444,112 @@ export function useParallaxStage(ref: RefObject<HTMLElement | null>, strength = 
   }, [ref, strength, reduce]);
 }
 
+/* ------------------------------------------------------------ pointer light */
+
+/**
+ * Publishes `--lx` / `--ly` (0..1 across the element), `--rx` / `--ry` (-1..1)
+ * and `--lit` (0..1 while the cursor is inside) so a surface can be lit where the
+ * pointer is instead of pushed around by it.
+ *
+ * The easing is the effect: a gradient that snaps to every reported position
+ * reads as a decal being dragged, while one that catches up to the cursor reads
+ * as light. The coordinates keep easing after the pointer stops so the highlight
+ * settles instead of freezing mid-glide, and `--lit` falls back to 0 on leave —
+ * which is also what keeps a saved PNG free of a light that came from a cursor.
+ */
+export function usePointerLight(ref: RefObject<HTMLElement | null>, gain = 1) {
+  const reduce = useReducedMotion();
+  useEffect(() => {
+    const el = ref.current;
+    if (reduce || !el || !matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    const want = { x: 0.5, y: 0.42, a: 0 };
+    const now = { x: 0.5, y: 0.42, a: 0 };
+    let frame = 0;
+
+    const step = () => {
+      frame = 0;
+      let moving = false;
+      for (const k of ["x", "y", "a"] as const) {
+        const d = want[k] - now[k];
+        if (Math.abs(d) > 0.0015) {
+          now[k] += d * (k === "a" ? 0.1 : 0.15);
+          moving = true;
+        } else {
+          now[k] = want[k];
+        }
+      }
+      el.style.setProperty("--lx", now.x.toFixed(3));
+      el.style.setProperty("--ly", now.y.toFixed(3));
+      el.style.setProperty("--rx", ((now.x - 0.5) * 2).toFixed(3));
+      el.style.setProperty("--ry", ((now.y - 0.5) * 2).toFixed(3));
+      el.style.setProperty("--lit", (now.a * gain).toFixed(3));
+      if (moving) frame = requestAnimationFrame(step);
+    };
+
+    const move = (e: PointerEvent) => {
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      want.x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+      want.y = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+      want.a = 1;
+      if (!frame) frame = requestAnimationFrame(step);
+    };
+
+    const leave = () => {
+      want.a = 0;
+      if (!frame) frame = requestAnimationFrame(step);
+    };
+
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerleave", leave);
+    return () => {
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerleave", leave);
+      if (frame) cancelAnimationFrame(frame);
+      el.style.setProperty("--lit", "0");
+    };
+  }, [ref, gain, reduce]);
+}
+
+/**
+ * A landing surface that takes the pointer light: the edge toward the cursor
+ * brightens, the card leans about a degree and a half, and it lifts a few pixels.
+ * The lean reads the eased `--rx` / `--ry`, so no CSS transition belongs on the
+ * transform — easing an already eased value is what makes a card lag its cursor.
+ */
+export function LitCard({
+  children,
+  className,
+  lean = 1.7,
+  lift = 3,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  lean?: number;
+  lift?: number;
+}) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  usePointerLight(ref);
+  return (
+    <div
+      ref={ref}
+      className={`lit ${className ?? ""}`}
+      style={
+        {
+          ["--lean" as string]: `${lean}deg`,
+          ["--lift" as string]: `${lift}px`,
+          transform:
+            "perspective(1100px) rotateY(calc(var(--rx, 0) * var(--lean)))" +
+            " rotateX(calc(var(--ry, 0) * var(--lean) * -1))" +
+            " translate3d(0, calc(var(--lit, 0) * var(--lift) * -1), 0)",
+        } as React.CSSProperties
+      }
+    >
+      {children}
+    </div>
+  );
+}
+
 /** A depth plane inside a parallax stage. Higher d travels further. */
 export function Layer({
   d = 12,
@@ -508,88 +564,6 @@ export function Layer({
     <div className={`px px-ease ${className ?? ""}`} style={{ ["--d" as string]: String(d) }}>
       {children}
     </div>
-  );
-}
-
-/** Scroll-linked float for the landing: the section drifts as it passes. */
-export function Float({
-  children,
-  shift = 44,
-  className,
-}: {
-  children: React.ReactNode;
-  shift?: number;
-  className?: string;
-}) {
-  const reduce = useReducedMotion();
-  const ref = useRef<HTMLDivElement | null>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
-  const y = useTransform(scrollYProgress, [0, 1], [shift, -shift]);
-  return (
-    <motion.div ref={ref} className={className} style={reduce ? undefined : { y }}>
-      {children}
-    </motion.div>
-  );
-}
-
-/* ---------------------------------------------------------------- shards */
-
-/**
- * Hard-edged fragments (slivers and chips, never dots) that burst out of a beat
- * the moment its number lands.
- */
-export function Shards({
-  colors = ["#fff"],
-  count = 16,
-  delay = 0.3,
-  reach = 1,
-}: {
-  colors?: string[];
-  count?: number;
-  delay?: number;
-  reach?: number;
-}) {
-  const reduce = useReducedMotion();
-  const bits = useMemo(
-    () =>
-      Array.from({ length: count }, (_, i) => ({
-        i,
-        angle: (i / count) * Math.PI * 2 + (i % 4) * 0.31,
-        dist: (78 + (i % 6) * 34) * reach,
-        w: 2.5 + (i % 3) * 2.5,
-        h: 9 + (i % 4) * 8,
-        spin: ((i * 61) % 300) - 150,
-        chip: i % 3 === 0,
-        color: colors[i % colors.length],
-      })),
-    [count, reach, colors],
-  );
-  if (reduce) return null;
-  return (
-    <span className="pointer-events-none absolute inset-0 grid place-items-center overflow-hidden" aria-hidden="true">
-      {bits.map((b) => (
-        <motion.span
-          key={b.i}
-          className="absolute"
-          style={{
-            width: b.w,
-            height: b.chip ? b.w * 2.4 : b.h,
-            background: b.color,
-            borderRadius: 1.5,
-            clipPath: b.chip ? undefined : "polygon(50% 0, 100% 100%, 0 100%)",
-          }}
-          initial={{ x: 0, y: 0, opacity: 0, rotate: 0, scale: 0.5 }}
-          animate={{
-            x: Math.cos(b.angle) * b.dist,
-            y: Math.sin(b.angle) * b.dist * 0.82,
-            opacity: [0, 0.95, 0],
-            rotate: b.spin,
-            scale: [0.5, 1.15, 0.7],
-          }}
-          transition={{ duration: 1.4, delay: delay + (b.i % 6) * 0.04, ease: [0.16, 1, 0.3, 1] }}
-        />
-      ))}
-    </span>
   );
 }
 
@@ -614,15 +588,28 @@ export function KineticWords({
 }) {
   const reduce = useReducedMotion();
   const words = useMemo(() => text.split(" "), [text]);
+
+  /* the poster headline is the loudest type on the card, so it arrives on air
+     instead of in silence the way body copy does */
+  useEffect(() => {
+    if (reduce) return;
+    const id = window.setTimeout(() => cue("sweep"), delay * 1000);
+    return () => window.clearTimeout(id);
+  }, [delay, reduce]);
+
   return (
     <span className={className} aria-label={text}>
       {words.map((w, i) => (
-        <span key={`${w}-${i}`} className="inline-block overflow-hidden align-bottom" aria-hidden="true">
+        <span
+          key={`${w}-${i}`}
+          className="inline-block -mb-[0.2em] overflow-hidden pb-[0.2em] align-bottom"
+          aria-hidden="true"
+        >
           <motion.span
             className="inline-block will-change-transform"
             style={
               contrast && i % 2 === 1
-                ? { fontVariationSettings: '"wdth" 96, "wght" 700', opacity: 0.82 }
+                ? { fontWeight: 600, opacity: 0.82 }
                 : undefined
             }
             initial={reduce ? { opacity: 1 } : { y: "108%", rotate: i % 2 ? 3.5 : -3.5, opacity: 0 }}
@@ -691,7 +678,14 @@ export function Arc({
           strokeDasharray={1}
           initial={reduce ? { pathLength: shown / 100 } : { pathLength: 0 }}
           animate={{ pathLength: shown / 100 }}
-          transition={{ duration: 1.25, delay, ease: [0.16, 1, 0.3, 1] }}
+          transition={{
+            duration: 1.25,
+            delay,
+            ease: [0.16, 1, 0.3, 1],
+            onComplete: () => {
+              if (!reduce) cue("ding");
+            },
+          }}
         />
         {!reduce && (
           <motion.circle
