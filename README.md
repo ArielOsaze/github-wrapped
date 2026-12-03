@@ -1,36 +1,65 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# githubWrap
 
-## Getting Started
+Turns one year of your public GitHub activity into a deck of 13 story cards,
+then lets you save any of them as a 1080×1920 image for a Story or a post.
 
-First, run the development server:
+It reads commits per repository, languages, streaks, the hour you ship, lines
+added and deleted, pull requests, stars, repositories you started, and a
+persona derived from all of it. The soundtrack is generated in the browser with
+the Web Audio API from a short original pattern, so there is no licensed audio
+file to clear before you post.
+
+Interface is available in English and Indonesian, picked from your browser
+language and remembered in `localStorage`.
+
+## Running it
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000. To see a full deck without signing in:
+http://localhost:3000/wrap?demo=1 — it runs the same 13 beats against an
+example year.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Signing in with GitHub
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The example deck needs nothing. A real year needs a GitHub OAuth app, because
+unauthenticated requests are capped at 60 per hour and that is not enough to
+read twelve months of repositories.
 
-## Learn More
+Create an OAuth app at `https://github.com/settings/applications/new` with
+callback URL `http://localhost:3000/api/auth/github/callback`, then add a
+`.env.local`:
 
-To learn more about Next.js, take a look at the following resources:
+```
+GITHUB_CLIENT_ID=your-client-id
+GITHUB_CLIENT_SECRET=your-client-secret
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+`GITHUB_OAUTH_SCOPE` defaults to `read:user`, which cannot read private
+repositories — by design. `AUTH_REDIRECT_BASE` only matters behind a proxy or
+tunnel, where the app cannot work out its own public origin.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Routes: `/api/auth/github/start`, `/api/auth/github/callback`,
+`/api/auth/session`, and `/api/gh`, a proxy that only accepts an allowlist of
+GitHub paths.
 
-## Deploy on Vercel
+## Notes on the numbers
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Commits are counted per repository on its default branch and filtered by commit
+author identity. Squashed merges, rebases, and commits pushed under a different
+email land somewhere else than you might expect. The card says so when coverage
+is partial rather than presenting an estimate as a fact.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Build
+
+```bash
+npm run build
+npm start
+```
+
+`npm run lint` runs ESLint over `src`.
+
+Not affiliated with GitHub. GitHub is a trademark of its owners.
