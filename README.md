@@ -42,9 +42,15 @@ GITHUB_CLIENT_SECRET=your-client-secret
 repositories — by design. `AUTH_REDIRECT_BASE` only matters behind a proxy or
 tunnel, where the app cannot work out its own public origin.
 
+Registering that app takes the account's own browser session, so a machine that
+has never done it cannot get past it. For local work only, `GITHUB_TOKEN` with
+any token that can read the account replaces the exchange: open
+`/api/auth/github/dev` and the same sealed session cookie is written from the
+server side. A production build answers 404, so this is not a way in.
+
 Routes: `/api/auth/github/start`, `/api/auth/github/callback`,
-`/api/auth/session`, and `/api/gh`, a proxy that only accepts an allowlist of
-GitHub paths.
+`/api/auth/github/dev`, `/api/auth/session`, and `/api/gh`, a proxy that only
+accepts an allowlist of GitHub paths.
 
 ## Notes on the numbers
 
