@@ -576,23 +576,25 @@ function yearTicks(from: number, to: number): number[] {
 }
 
 /**
- * How old that is in human years. The buckets are the stages a person actually
- * recognises, so the comparison lands without needing a footnote.
+ * How far along that is as a practice. The buckets are the stages somebody who
+ * writes software actually passes through — the first semesters, the first job,
+ * the year people start asking you things — because a span measured in
+ * repositories is not a person's age, and nobody who ships code is a toddler.
+ * The top of the ladder is GitHub's own age: eighteen counted years is as much
+ * public history as the site has to give.
  */
 const STAGES: [number, string][] = [
-  [0, "baby"],
-  [1, "toddler"],
-  [3, "preschool"],
-  [5, "primary"],
-  [8, "upperPrimary"],
-  [11, "middleSchool"],
-  [13, "highSchool"],
-  [16, "freshman"],
-  [18, "student"],
-  [22, "graduate"],
-  [26, "youngPro"],
-  [30, "thirties"],
-  [40, "veteran"],
+  [0, "newbie"],
+  [1, "secondSemester"],
+  [2, "fourthSemester"],
+  [3, "sixthSemester"],
+  [4, "finalYear"],
+  [5, "graduate"],
+  [6, "junior"],
+  [8, "mid"],
+  [11, "senior"],
+  [15, "veteran"],
+  [18, "contemporary"],
 ];
 
 function stageKey(years: number): string {
