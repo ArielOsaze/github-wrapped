@@ -748,7 +748,12 @@ export function createSoundtrack(opts: { total?: number } = {}): Soundtrack | nu
   }
 
   function tick() {
-    const horizon = ctx.currentTime + 0.2;
+    /* schedule barely ahead of the clock. 0.2s of room is generous for a 40ms
+       timer but it is also how late every card-opening downbeat could arrive —
+       half a sixteenth after the card you are watching, which is the delay
+       people hear as "lagunya telat". 0.09 keeps the grid honest and still
+       cannot starve between two ticks. */
+    const horizon = ctx.currentTime + 0.09;
     while (nextTime < horizon) {
       /* shuffle, not quantise: the upbeat of every beat lands a hair late, and a
          sixteenth between the beats a little less. Straight 16ths at 122 is what
@@ -772,11 +777,18 @@ export function createSoundtrack(opts: { total?: number } = {}): Soundtrack | nu
       live = true;
       parked = false;
       void ctx.resume();
-      nextTime = ctx.currentTime + 0.1;
+      nextTime = ctx.currentTime + 0.02;
       step = 0;
+      /* a fade that starts at silence is not a fade, it is a delay: from 0.0001
+         the exponential ramp spends most of its 0.7s below anything a room can
+         hear, so the first card looked open and nothing had started. come in
+         already audible and let the tail of the ramp be the soft part. */
       master.gain.cancelScheduledValues(ctx.currentTime);
-      master.gain.setValueAtTime(0.0001, ctx.currentTime);
-      master.gain.exponentialRampToValueAtTime(Math.max(0.0001, volume), ctx.currentTime + 0.7);
+      master.gain.setValueAtTime(Math.max(0.0001, volume * 0.7), ctx.currentTime);
+      master.gain.exponentialRampToValueAtTime(
+        Math.max(0.0001, volume),
+        ctx.currentTime + 0.18,
+      );
       timer = window.setInterval(tick, 40);
     },
     stop() {
@@ -818,7 +830,10 @@ export function createSoundtrack(opts: { total?: number } = {}): Soundtrack | nu
       // a new beat restarts the grid so the impact lands with the card
       if (changed && live) {
         step = 0;
-        nextTime = Math.max(nextTime, ctx.currentTime + 0.05);
+        /* and it restarts it *now*. holding the scheduler's already-promised
+           nextTime meant the card opened on the old card's leftover sixteenth,
+           so every beat began up to a fifth of a second behind its own picture */
+        nextTime = ctx.currentTime + 0.02;
       }
     },
     cue(name, n = 0) {

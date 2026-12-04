@@ -903,3 +903,29 @@ body {
 .safe-bottom {
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
 }
+
+/* the "scroll for the next beat" word on the opening card. it nudges downward
+   twice a breath, which is the same signal a story app uses and the only way a
+   mouse reader learns the deck scrolls at all */
+.hint-drift {
+  animation: hint-drift 2.2s ease-in-out infinite;
+}
+
+@keyframes hint-drift {
+  0%,
+  100% {
+    transform: translateY(-3px);
+    opacity: 0.65;
+  }
+  50% {
+    transform: translateY(3px);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hint-drift {
+    animation: none;
+    opacity: 0.85;
+  }
+}
