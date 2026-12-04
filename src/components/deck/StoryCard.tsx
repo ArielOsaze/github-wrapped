@@ -585,9 +585,9 @@ export function StoryCard({
             after={
               <YearTicks
                 years={slide.ticks}
-                caption={`${c(AGE_SPAN[slide.source], { n: num(slide.days) })} ${t("deck.age.until", {
+                caption={`${c(AGE_SPAN[slide.source], { n: num(slide.days) })}, ${t("deck.age.until", {
                   year: slide.ticks[slide.ticks.length - 1],
-                })}`}
+                })}.`}
               />
             }
           />

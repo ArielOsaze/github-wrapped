@@ -264,9 +264,9 @@ export const dict = {
         sinceCommit: "Measured from your oldest public commit: {label}.",
         sinceRepo: "No commit older is public, so this starts at your first repository: {label}.",
         sinceAccount: "Nothing older is public, so this one starts at your signup: {label}.",
-        ticksCommit: "Not the account's age — {n} days of commit history that really exists.",
-        ticksRepo: "{n} days since your oldest public repository existed.",
-        ticksAccount: "{n} days since the account opened, and no work older than that is public.",
+        ticksCommit: "Not the account's age — {n} days of commit history that really exists",
+        ticksRepo: "{n} days since your oldest public repository existed",
+        ticksAccount: "{n} days since the account opened, and no work older than that is public",
         until: "counted to the last day of {year}",
         stages: {
           baby: "a newborn",
@@ -440,7 +440,7 @@ export const dict = {
     picker: {
       kicker: "Siapa dan kapannya",
       title: "Satu username, satu tahun",
-      sub: "Tulis username-nya atau tempel tautan profilnya. Akun yang kamu sebut itu yang kami baca.",
+      sub: "Tulis username‑nya atau tempel tautan profilnya. Akun yang kamu sebut itu yang kami baca.",
       handleLabel: "Username GitHub",
       handlePh: "misal aryawp, atau github.com/aryawp",
       handleBad: "Itu bukan username atau tautan profil GitHub.",
@@ -450,7 +450,7 @@ export const dict = {
       close: "Tutup",
       live: "masih jalan",
       done: "sudah tutup",
-      note: "GitHub hanya menyimpan riwayat commit yang terjangkau dari default branch. Kerja yang masih menumpuk di branch lain tidak dihitung, dan angkanya tidak dibesar-besarkan.",
+      note: "GitHub hanya menyimpan riwayat commit yang terjangkau dari default branch. Kerja yang masih menumpuk di branch lain tidak dihitung, dan angkanya tidak dibesar‑besarkan.",
       limit: "Baca tanpa login dibatasi enam puluh panggilan API per jam, jadi akun besar bisa minta ulangan. Itu GitHub yang pelit, bukan tahunmu yang habis.",
     },
 
@@ -464,7 +464,7 @@ export const dict = {
         },
         {
           q: "Bisa lihat repo privat saya?",
-          a: "Tidak bisa, dan bukan karena tidak mau. Tanpa token, data privat memang tidak terjangkau. Server-nya pun hanya boleh memanggil jalur yang sudah didaftarkan.",
+          a: "Tidak bisa, dan bukan karena tidak mau. Tanpa token, data privat memang tidak terjangkau. Server‑nya pun hanya boleh memanggil jalur yang sudah didaftarkan.",
         },
         {
           q: "Tadi jalan, sekarang gagal.",
@@ -472,7 +472,7 @@ export const dict = {
         },
         {
           q: "Kok angka saya kecil?",
-          a: "Commit dihitung per repository pada default branch dan disaring sesuai identitas penulisnya. Merge yang di-squash, rebase, dan commit dengan email lain akan terbaca sebagai milik orang lain.",
+          a: "Commit dihitung per repository pada default branch dan disaring sesuai identitas penulisnya. Merge yang di‑squash, rebase, dan commit dengan email lain akan terbaca sebagai milik orang lain.",
         },
         {
           q: "Musiknya dari mana?",
@@ -559,7 +559,7 @@ export const dict = {
         down: "{pct}% lebih sepi dari tahun lalu",
         flat: "Volume hampir sama dengan tahun lalu",
         unknown: "Tahun lalu belum bisa dibandingkan",
-        perDay: "Rata-rata {n} per hari saat kamu benar-benar muncul",
+        perDay: "Rata‑rata {n} per hari saat kamu turun tangan",
       },
       topLanguage: {
         line: "Bahasa yang paling sering muncul",
@@ -571,7 +571,7 @@ export const dict = {
       },
       stack: {
         line: "Stack kamu",
-        sub: "Dihitung dari repo yang benar-benar kamu kerjakan.",
+        sub: "Dihitung dari repo yang kamu kerjakan sendiri.",
         only: "Tahun ini kamu cuma pakai satu bahasa.",
       },
       topRepo: {
@@ -594,7 +594,7 @@ export const dict = {
       streak: {
         unit: "hari beruntun",
         month: "Bulan paling ramai: {month}",
-        line: "{n} hari berturut-turut",
+        line: "{n} hari berturut‑turut",
         sub: "Streak terpanjangmu, mulai {date}.",
         short: "Tahun ini kamu mengirim kode di {days} hari berbeda.",
         none: "Riwayat commit untuk tahun ini tidak terbaca.",
@@ -612,7 +612,7 @@ export const dict = {
       lines: {
         line: "Dua tangan kamu",
         net: "selisih {n}",
-        sub: "Selisih {net} baris, dari repo yang benar-benar kamu kerjakan.",
+        sub: "Selisih {net} baris, dari repo yang kamu kerjakan sendiri.",
         unknown: "Diff tidak tersedia untuk repo publikmu tahun ini.",
         cleaner: "Kamu menghapus lebih banyak daripada menulis. Itu codebase yang jadi lebih ringan, bukan tahun yang terbuang.",
         equal: "Yang ditulis dan yang dihapus hampir sama banyak. Itu menulis ulang, bukan berhenti.",
@@ -628,18 +628,18 @@ export const dict = {
         chipDeep: "lewat tengah malam",
         chipNights: "malam terpakai",
         chipRun: "beruntun",
-        run: "Rentang terpanjangnya {run} malam berturut-turut, mulai {date}.",
+        run: "Rentang terpanjangnya {run} malam beruntun, mulai {date}.",
         solo: "Tidak ada dua malam yang berurutan di antaranya.",
-        note: "Dihitung dari commit yang timestamp-nya masih dikirim GitHub.",
+        note: "Dihitung dari commit yang timestamp‑nya masih dikirim GitHub.",
         ticks: ["22.00", "05.00"],
       },
       shipping: {
         unit: "pull request",
         line: "Kamu membuka",
-        sub: "{merged} di-merge, {issues} issue dibuat, {reviews} review selesai.",
+        sub: "{merged} di‑merge, {issues} issue dibuat, {reviews} review selesai.",
         quiet: "Tahun ini kamu lebih banyak kerja di luar pull request.",
         arc: "tingkat merge",
-        chipMerged: "ke-merge",
+        chipMerged: "ke‑merge",
         chipIssues: "issue dibuat",
         chipReviews: "review selesai",
       },
@@ -675,9 +675,9 @@ export const dict = {
         sinceCommit: "Diukur dari commit publik tertuamu: {label}.",
         sinceRepo: "Tidak ada commit yang lebih tua dan publik, jadi mulai dari repo pertama: {label}.",
         sinceAccount: "Tidak ada yang lebih tua dan publik, jadi hitungan ini pakai tanggal kamu daftar: {label}.",
-        ticksCommit: "Bukan umur akun: {n} hari riwayat commit yang benar-benar ada.",
-        ticksRepo: "{n} hari sejak repo publik tertuamu ada.",
-        ticksAccount: "{n} hari sejak akun ini dibuka, dan tidak ada kerja publik yang lebih tua.",
+        ticksCommit: "Bukan umur akun: {n} hari riwayat commit yang sungguh tercatat",
+        ticksRepo: "{n} hari sejak repo publik tertuamu ada",
+        ticksAccount: "{n} hari sejak akun ini dibuka, dan tidak ada kerja publik yang lebih tua",
         until: "dihitung sampai akhir tahun {year}",
         stages: {
           baby: "bayi",
@@ -726,7 +726,7 @@ export const dict = {
             "Instagram tidak mau membuka layar buatnya lewat tautan, jadi kartunya mendarat di folder unduhan dulu. Tap Buat, lalu {format}.",
           whatsappStatus:
             "Status tidak punya composer web, jadi kartunya kami simpan. Tinggal tambah dari tab Pembaruan.",
-          composer: "Composer-nya terbuka dengan caption sudah terisi, dan kartunya ikut disimpan buat dilampirkan.",
+          composer: "Composer‑nya terbuka dengan caption sudah terisi, dan kartunya ikut disimpan buat dilampirkan.",
         },
         reel: "Simpan 17 kartunya jadi video",
         reelUnsupported: "Browser ini tidak punya perekam video, jadi kartunya keluar sebagai PNG saja.",
@@ -757,7 +757,7 @@ export const dict = {
         copied: "Tautan disalin",
         copyLink: "Salin tautan",
         caption: "Dibuat dengan GitHub Wrapped",
-        headline: "commit, dari {days} hari kamu benar-benar muncul",
+        headline: "commit, tersebar di {days} hari kamu muncul",
         shape: "Bentuk tahunmu",
         closing: "Dari commit pertama sampai terakhir, kamu {persona}.",
         statRepos: "repo",
@@ -784,7 +784,7 @@ export const dict = {
       },
       "architect": {
         name: "Si Pendalam",
-        blurb: "Satu alat, satu codebase, digali dalam-dalam alih-alih melebar.",
+        blurb: "Satu alat, satu codebase, digali dalam‑dalam alih‑alih melebar.",
         why: "{topShare}% tahun kamu habis di {language}, dan cuma di {repos} repository.",
       },
       "maintainer": {
