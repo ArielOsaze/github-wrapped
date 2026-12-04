@@ -141,8 +141,13 @@ export type Slide =
   | (Frame & { kind: "born"; created: number; kept: number; keptPct: number; year: number })
   | (Frame & {
       kind: "age";
-      /** completed years of the coding history, quiet years already taken off */
-      years: number;
+      /** the age a person at this rung usually is, which is the number on the card */
+      levelAge: number;
+      /** the work this reading was made from, printed so the claim can be checked */
+      commits: number;
+      repos: number;
+      reviews: number;
+      merged: number;
       /** calendar years inside the span that left no public trace at all */
       quiet: number;
       days: number;
@@ -152,7 +157,7 @@ export type Slide =
       ticks: number[];
       /** which of the honest beginnings this is built from: a real commit beats a
           repository, and a repository beats the day the account was made */
-      source: "commit" | "repo" | "account";
+      source: "commit" | "repo";
       stage: string;
     })
   | (Frame & {
@@ -399,26 +404,13 @@ export function buildSlides(stats: WrappedStats, locale: Locale): Slide[] {
 
   const ageTo = Date.UTC(stats.year + 1, 0, 1) - 1;
   const span = (ms: number) => Math.max(0, Math.floor((ageTo - ms) / 86_400_000));
-  let start = codingStart(stats);
+  const start = codingStart(stats);
   if (start) {
     /* counted to the last day of the year being wrapped, not to today: a deck
        about 2024 has to give the same answer whether it is opened now or in
        three years, and a birthday is a whole number, so the months ride beside
        it rather than inside it */
-    let days = span(start.ms);
-    let years = Math.floor(days / 365.25);
-    /* A commit trail that starts inside the wrapped year prints "0 tahun", which
-       reads as a broken card instead of as news. When that happens the account is
-       the fairer floor, and the beat says it came from the account. */
-    const account = stats.identity.createdAt ? Date.parse(stats.identity.createdAt) : NaN;
-    if (years < 1 && Number.isFinite(account) && account < start.ms) {
-      const accountYears = Math.floor(span(account) / 365.25);
-      if (accountYears >= 1) {
-        start = { ms: account, source: "account" };
-        days = span(account);
-        years = accountYears;
-      }
-    }
+    const days = span(start.ms);
     const joined = new Date(start.ms);
     const joinedYear = joined.getUTCFullYear();
     /* the span is not the experience. a trail that starts in 2019 and publishes
@@ -427,18 +419,26 @@ export function buildSlides(stats: WrappedStats, locale: Locale): Slide[] {
        a census rather than a cut page, because a missing year we never looked at
        is not a quiet year */
     const quiet = quietYears(stats, joinedYear);
-    const counted = years >= 1 ? Math.max(1, years - quiet) : years;
+    /* the trail is printed as context and nothing more. What the card is actually
+       about — how professional this year's work looks — is read off the work
+       itself, because a start date cannot tell a two-year regular from someone who
+       pushed once a year for a decade. */
+    const level = levelOf(stats);
     out.push({
       kind: "age",
       a: "#d98b2b",
       b: "#7a2f4f",
-      years: counted,
+      levelAge: level.age,
+      commits: stats.commits,
+      repos: stats.reposTouched,
+      reviews: stats.reviewsGiven,
+      merged: stats.prsMerged,
       quiet,
       days,
       joinedLabel: `${(locale === "id" ? MONTHS_ID : MONTHS)[joined.getUTCMonth()]} ${joinedYear}`,
       ticks: yearTicks(joinedYear, stats.year),
       source: start.source,
-      stage: t(`deck.age.stages.${stageKey(counted)}`),
+      stage: t(`deck.age.stages.${level.key}`),
     });
   }
 
@@ -525,14 +525,11 @@ function dayField(stats: WrappedStats): number[][] {
 }
 
 /**
- * How long this person has been coding, read off the work. A registration date is
- * the weakest proof available: an account can sit half-empty for five years, and a
- * card that prints "7 tahun" off a signup talks about GitHub, not about the
- * person. So an oldest public commit wins, the first repository they published
- * comes next, and the account only speaks when neither turned up. The beat prints
- * which one it used.
+ * Where the public trail begins. Only work counts: a signup date says when
+ * somebody registered, not when they started coding, so an account that owns
+ * nothing dated simply has no measurable trail and the card stays out.
  */
-function codingStart(stats: WrappedStats): { ms: number; source: "commit" | "repo" | "account" } | null {
+function codingStart(stats: WrappedStats): { ms: number; source: "commit" | "repo" } | null {
   const commit = stats.history?.oldestCommitAt ? Date.parse(stats.history.oldestCommitAt) : NaN;
   if (Number.isFinite(commit)) return { ms: commit, source: "commit" };
   const repo = stats.history?.oldestRepoAt ? Date.parse(stats.history.oldestRepoAt) : NaN;
@@ -541,8 +538,6 @@ function codingStart(stats: WrappedStats): { ms: number; source: "commit" | "rep
     .map((r) => (r.createdAt ? Date.parse(r.createdAt) : NaN))
     .filter((n) => Number.isFinite(n));
   if (owned.length) return { ms: Math.min(...owned), source: "repo" };
-  const account = stats.identity.createdAt ? Date.parse(stats.identity.createdAt) : NaN;
-  if (Number.isFinite(account)) return { ms: account, source: "account" };
   return null;
 }
 
@@ -576,31 +571,55 @@ function yearTicks(from: number, to: number): number[] {
 }
 
 /**
- * How far along that is as a practice. The buckets are the stages somebody who
- * writes software actually passes through — the first semesters, the first job,
- * the year people start asking you things — because a span measured in
- * repositories is not a person's age, and nobody who ships code is a toddler.
- * The top of the ladder is GitHub's own age: eighteen counted years is as much
- * public history as the site has to give.
+ * How professional the public work looks, and the age somebody at that rung
+ * usually is. A mid-level engineer averages about twenty-eight, so a twenty-eight
+ * here means "your work reads like a mid-level's" — a comparison, never a reading
+ * of a birthday. The buckets are the stages a person who writes software actually
+ * passes through, because a body of repositories is not a person's age and nobody
+ * who ships code is a toddler.
  */
-const STAGES: [number, string][] = [
-  [0, "newbie"],
-  [1, "secondSemester"],
-  [2, "fourthSemester"],
-  [3, "sixthSemester"],
-  [4, "finalYear"],
-  [5, "graduate"],
-  [6, "junior"],
-  [8, "mid"],
-  [11, "senior"],
-  [15, "veteran"],
-  [18, "contemporary"],
+const LEVELS: [number, string, number][] = [
+  [0, "newbie", 18],
+  [0.14, "secondSemester", 19],
+  [0.28, "fourthSemester", 20],
+  [0.42, "sixthSemester", 21],
+  [0.55, "finalYear", 22],
+  [0.67, "graduate", 23],
+  [0.77, "junior", 25],
+  [0.86, "mid", 28],
+  [0.93, "senior", 31],
+  [0.97, "veteran", 35],
 ];
 
-function stageKey(years: number): string {
-  let key = STAGES[0][1];
-  for (const [min, candidate] of STAGES) if (years >= min) key = candidate;
-  return key;
+/** a log-scaled 0..1 position between two rounded thresholds */
+function axis(value: number, from: number, to: number): number {
+  if (!Number.isFinite(value) || value <= from) return 0;
+  const capped = Math.min(value, to);
+  return (Math.log(capped) - Math.log(from)) / (Math.log(to) - Math.log(from));
+}
+
+/**
+ * Volume, breadth and consistency carry the score; the collaboration inside it
+ * decides how far up the ladder that score may reach. This split is the card's whole
+ * argument — an account can push two thousand commits without one line being read
+ * back, and a year like that is a very productive student rather than a
+ * professional. Half the ladder stays shut until other people appear in the record.
+ * The thresholds are estimates on purpose: an impression of public work, not a
+ * measurement of a person.
+ */
+function levelOf(stats: WrappedStats): { key: string; age: number } {
+  const output =
+    0.5 * axis(stats.commits, 20, 1500) +
+    0.28 * axis(stats.reposTouched, 1, 30) +
+    0.22 * axis(stats.activeDays, 10, 220);
+  const shared =
+    0.4 * axis(stats.reviewsGiven, 1, 40) +
+    0.3 * axis(stats.prsMerged, 1, 30) +
+    0.3 * axis(stats.coworkers.length, 1, 25);
+  const score = Math.min(Math.min(1, 0.5 + shared), 0.58 * output + 0.42 * shared);
+  let found = LEVELS[0];
+  for (const level of LEVELS) if (score >= level[0]) found = level;
+  return { key: found[1], age: found[2] };
 }
 
 /** darken (amount < 0) or lighten a #rrggbb for the second gradient stop */

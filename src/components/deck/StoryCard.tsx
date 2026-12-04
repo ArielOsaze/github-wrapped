@@ -65,17 +65,9 @@ const VIA = {
   repo: "viaRepo",
 } as const;
 
-/** which proof the age beat ended up using */
-const AGE_PROOF = {
-  commit: "sinceCommit",
-  repo: "sinceRepo",
-  account: "sinceAccount",
-} as const;
-
 const AGE_SPAN = {
   commit: "ticksCommit",
   repo: "ticksRepo",
-  account: "ticksAccount",
 } as const;
 
 /**
@@ -570,25 +562,32 @@ export function StoryCard({
         )}
 
         {slide.kind === "age" && (
-          /* the number is the joke and the strip is the proof: a bare "3 years"
-             is a claim, three years of marks between two dates is a history. The
-             card also says which proof it used, because an account age and a
-             coding age are different facts dressed in the same unit */
+          /* an age borrowed from a comparison needs its receipts next to it: the
+             volume that produced the reading, then the trail beneath it as where
+             the work started, never as how good it is — two thousand commits in a
+             half-year outnumbers a quiet decade and means something different */
           <BigNumber
             pulse="plume"
             lead={c("line")}
-            value={big(slide.years)}
-            chars={String(slide.years).length}
+            value={big(slide.levelAge)}
+            chars={String(slide.levelAge).length}
             unit={c("unit")}
             sub={c("stage", { stage: slide.stage })}
-            footnote={c(AGE_PROOF[slide.source], { label: slide.joinedLabel })}
+            footnote={c("note", {
+              commits: num(slide.commits),
+              repos: num(slide.repos),
+              extra:
+                slide.reviews > 0 || slide.merged > 0
+                  ? c("noteExtra", { reviews: num(slide.reviews), merged: num(slide.merged) })
+                  : "",
+            })}
             after={
               <YearTicks
                 years={slide.ticks}
                 caption={
-                  `${c(AGE_SPAN[slide.source], { n: num(slide.days) })}` +
-                  /* the number went the quiet years down, so the strip has to say
-                     where they went or the arithmetic looks like a mistake */
+                  `${c(AGE_SPAN[slide.source], { n: num(slide.days), label: slide.joinedLabel })}` +
+                  /* years the trail skipped are years the strip does not show, so
+                     the card says so rather than looking like it miscounted */
                   (slide.quiet > 0
                     ? ` — ${c("quiet", { quiet: slide.quiet })}`
                     : "") +
