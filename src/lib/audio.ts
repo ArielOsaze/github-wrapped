@@ -122,10 +122,13 @@ const SCORES: Record<string, { prog: Prog; groove: Groove; motif: number }> = {
   language: { prog: PROGS.drive, groove: GROOVES.skip, motif: 1 },
   stack: { prog: PROGS.yearn, groove: GROOVES.push, motif: 0 },
   repo: { prog: PROGS.podium, groove: GROOVES.floor, motif: 2 },
+  home: { prog: PROGS.home, groove: GROOVES.push, motif: 0 },
   streak: { prog: PROGS.drive, groove: GROOVES.drive, motif: 1 },
   hours: { prog: PROGS.night, groove: GROOVES.half, motif: 0 },
+  night: { prog: PROGS.night, groove: GROOVES.skip, motif: 1 },
   lines: { prog: PROGS.podium, groove: GROOVES.push, motif: 2 },
   shipping: { prog: PROGS.home, groove: GROOVES.drive, motif: 1 },
+  peers: { prog: PROGS.give, groove: GROOVES.half, motif: 1 },
   taste: { prog: PROGS.give, groove: GROOVES.skip, motif: 0 },
   born: { prog: PROGS.yearn, groove: GROOVES.half, motif: 1 },
   age: { prog: PROGS.give, groove: GROOVES.floor, motif: 2 },
@@ -218,7 +221,7 @@ function chordAt(prog: Prog, bar: number): Chord {
  * `step` counts sixteenths from the start of the current section.
  */
 export function stepEvents(step: number, section: number, opts: ScoreOptions = {}): ScoreEvent[] {
-  const total = opts.total ?? 14;
+  const total = opts.total ?? 17;
   const holdMs = opts.holdMs ?? 0;
   const { prog, groove, motif } = opts.score ?? DEFAULT_SCORE;
   const tier = tierFor(section, total);
@@ -255,7 +258,7 @@ export function stepEvents(step: number, section: number, opts: ScoreOptions = {
 
   // a roll gathers the last bar into the cut, so the change is earned
   if (tier >= 1 && left > 0 && left < BEAT && inBar % 2 === 0) {
-    out.push({ kind: "roll", gain: 0.04 + (1 - left / BEAT) * 0.05 });
+    out.push({ kind: "roll", gain: 0.45 + (1 - left / BEAT) * 0.55 });
   }
 
   for (const at of groove.open ?? []) {
@@ -279,8 +282,8 @@ export function stepEvents(step: number, section: number, opts: ScoreOptions = {
   // the hit that opens a new beat
   if (onCut) {
     out.push({ kind: "crash" });
-    for (let i = 0; i < 4; i++) {
-      out.push({ kind: "sparkle", freq: midi(chord.root + chord.tones[i] + 24), gain: 0.05 - i * 0.008, pan: i % 2 ? 0.4 : -0.4 });
+    for (let i = 0; i < 3; i++) {
+      out.push({ kind: "sparkle", freq: midi(chord.root + chord.tones[i] + 24), gain: 0.032 - i * 0.006, pan: i % 2 ? 0.4 : -0.4 });
     }
   }
   if (tier === 3 && step === 0) out.push(flourish());
@@ -433,7 +436,7 @@ export function createSoundtrack(opts: { total?: number } = {}): Soundtrack | nu
   if (!AudioCtor) return null;
 
   const ctx = new AudioCtor();
-  const total = opts.total ?? 14;
+  const total = opts.total ?? 17;
 
   const master = ctx.createGain();
   master.gain.value = 0;
@@ -632,17 +635,17 @@ export function createSoundtrack(opts: { total?: number } = {}): Soundtrack | nu
         break;
       case "roll": {
         // a straight 16th build: the last bar before a cut
-        noiseHit(at, 0.05, 0.05 * g, 2600, 0, 1.2);
+        noiseHit(at, 0.05, 0.09 * g, 2600, 0, 1.2);
         break;
       }
       case "crash":
-        noiseHit(at, 0.9, 0.11, 3200, 0, 0.4);
-        toneVoice(midi(chord.root + 24), at, 0.5, "sine", 0.05);
+        noiseHit(at, 0.9, 0.08, 3200, 0, 0.4);
+        toneVoice(midi(chord.root + 24), at, 0.5, "sine", 0.04);
         break;
       case "riser": {
         const dur = ev.dur ?? 1.5;
-        noiseHit(at, dur, 0.13, 400, 6000, 2.4);
-        toneVoice(ev.freq ?? midi(chord.root + 24), at, dur, "sine", 0.05, 0, (ev.freq ?? midi(chord.root + 24)) * 2);
+        noiseHit(at, dur, 0.085, 400, 6000, 2.4);
+        toneVoice(ev.freq ?? midi(chord.root + 24), at, dur, "sine", 0.04, 0, (ev.freq ?? midi(chord.root + 24)) * 2);
         break;
       }
       case "bass":
@@ -681,42 +684,42 @@ export function createSoundtrack(opts: { total?: number } = {}): Soundtrack | nu
     switch (name) {
       case "tick": {
         const deg = scale[Math.min(7, n)];
-        pluck(midi(chord.root + 24 + deg), at, 0.22, 0.075, 5200, n % 2 ? 0.35 : -0.35);
-        noiseHit(at, 0.03, 0.05, 5200, 0, 1);
+        pluck(midi(chord.root + 24 + deg), at, 0.22, 0.05, 5200, n % 2 ? 0.35 : -0.35);
+        noiseHit(at, 0.03, 0.03, 5200, 0, 1);
         break;
       }
       case "sweep":
-        noiseHit(at, 0.34, 0.075, 500, 5400, 1.8, n % 2 ? 0.3 : -0.3);
+        noiseHit(at, 0.34, 0.05, 500, 5400, 1.8, n % 2 ? 0.3 : -0.3);
         break;
       case "ding": {
         const f = midi(chord.root + 36);
-        toneVoice(f, at, 0.9, "sine", 0.07);
-        toneVoice(f * 1.5, at + 0.01, 0.6, "sine", 0.03);
+        toneVoice(f, at, 0.9, "sine", 0.048);
+        toneVoice(f * 1.5, at + 0.01, 0.6, "sine", 0.02);
         break;
       }
       case "pop": {
-        toneVoice(140, at, 0.16, "sine", 0.3, 0, 54);
+        toneVoice(140, at, 0.16, "sine", 0.16, 0, 54);
         for (let i = 0; i < 3; i++) {
-          toneVoice(midi(chord.root + chord.tones[i] + 24), at + 0.02 + i * 0.03, 0.24, "sine", 0.035, 0, 0, i % 2 ? 0.4 : -0.4);
+          toneVoice(midi(chord.root + chord.tones[i] + 24), at + 0.02 + i * 0.03, 0.24, "sine", 0.03, 0, 0, i % 2 ? 0.4 : -0.4);
         }
         break;
       }
       case "whoosh":
-        noiseHit(at, 0.42, 0.09, 4800, 500, 1.6);
+        noiseHit(at, 0.42, 0.055, 4800, 500, 1.6);
         break;
       /* the count has stopped: this is the sentence the card exists to say, so it
          gets a body — a kick transient, a slap of air, and the chord opened up
          an octave over the tune. A tick here would be a spreadsheet. */
       case "impact": {
-        toneVoice(126, at, 0.34, "sine", 0.44, 0, 44);
-        noiseHit(at, 0.09, 0.1, 2600, 700, 0.9);
+        toneVoice(126, at, 0.34, "sine", 0.26, 0, 44);
+        noiseHit(at, 0.09, 0.065, 2600, 700, 0.9);
         for (let i = 0; i < 3; i++) {
           toneVoice(
             midi(chord.root + chord.tones[i] + 36),
             at + 0.015 + i * 0.022,
             0.8 - i * 0.14,
             "sine",
-            0.05 - i * 0.011,
+            0.038 - i * 0.009,
             0,
             0,
             i % 2 ? 0.38 : -0.38,
@@ -728,17 +731,17 @@ export function createSoundtrack(opts: { total?: number } = {}): Soundtrack | nu
       case "shimmer": {
         const run = [0, 4, 7, 12, 16, 19];
         for (let i = 0; i < run.length; i++) {
-          pluck(midi(chord.root + run[i] + 36), at + i * 0.042, 0.4, 0.032 - i * 0.0035, 5600, (i - 2.5) * 0.2);
+          pluck(midi(chord.root + run[i] + 36), at + i * 0.042, 0.4, 0.026 - i * 0.003, 5600, (i - 2.5) * 0.2);
         }
-        noiseHit(at, 0.5, 0.03, 5200, 9000, 0.7);
+        noiseHit(at, 0.5, 0.022, 5200, 9000, 0.7);
         break;
       }
       case "finale": {
         const one = chordAt(score.prog, 0);
         for (let i = 0; i < 4; i++) {
-          pluck(midi(one.root + one.tones[i] + 24), at + i * 0.012, 1.5, 0.06, 3600, i % 2 ? 0.3 : -0.3);
+          pluck(midi(one.root + one.tones[i] + 24), at + i * 0.012, 1.5, 0.05, 3600, i % 2 ? 0.3 : -0.3);
         }
-        noiseHit(at, 1.2, 0.1, 2800, 0, 0.5);
+        noiseHit(at, 1.2, 0.07, 2800, 0, 0.5);
         break;
       }
     }
@@ -820,7 +823,13 @@ export function createSoundtrack(opts: { total?: number } = {}): Soundtrack | nu
     },
     cue(name, n = 0) {
       if (!live || ctx.state !== "running") return;
-      cueHit(name, n, ctx.currentTime + 0.02);
+      /* the animation decides when a row lands, the clock decides when a beat is.
+         firing on the animation's own frame put every effect in the gaps between
+         drums, which is the half of " efek suaranya ga sesuai" that nobody can
+         name: the snap joins the next sixteenth instead, a few milliseconds late */
+      const now = ctx.currentTime;
+      const steps = Math.max(0, Math.ceil((now - nextTime) / STEP));
+      cueHit(name, n, nextTime + steps * STEP);
     },
     setVolume(v: number) {
       volume = Math.max(0, Math.min(0.6, v));

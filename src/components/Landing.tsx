@@ -187,14 +187,6 @@ export function SiteFooter() {
           <a href="#faq" className="focus-ring hover:text-white">
             {t("nav.faq")}
           </a>
-          <a
-            href="https://github.com"
-            target="_blank"
-            rel="noreferrer noopener"
-            className="focus-ring hover:text-white"
-          >
-            {t("nav.signIn")}
-          </a>
         </nav>
       </div>
 

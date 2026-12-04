@@ -26,8 +26,12 @@ const ALLOW: RegExp[] = [
   /^\/users\/[^/]+\/events\/public$/,
   /^\/search\/issues$/,
   /^\/search\/repositories$/,
+  /^\/search\/commits$/,
   /^\/rate_limit$/,
 ];
+
+/** endpoints that only mean something as the signed-in account */
+const SELF = [/^\/user$/, /^\/user\/repos$/];
 
 const OWNER = /^[a-z0-9][a-z0-9-]{0,38}$/i;
 const FORWARDED = [
@@ -55,13 +59,14 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "bad owner" }, { status: 400 });
   }
 
+  /* The deck reads a public profile, so a visitor brings no credential of their
+     own. Whatever the deployment has is used to lift the ceiling: the sealed
+     session when somebody signed in, GITHUB_TOKEN when the operator set one, and
+     an anonymous call otherwise. Anonymous is 60 requests an hour shared by every
+     visitor on the box, which is why the harvest stops while it still has room. */
   let session = await readSession();
   const store = await nextCookies();
-  if (!session) {
-    return NextResponse.json({ error: "not connected", status: 401 }, { status: 401 });
-  }
-
-  if (isStale(session) && session.refreshToken) {
+  if (session && isStale(session) && session.refreshToken) {
     const fresh = await refreshSession(session);
     if (fresh) {
       session = fresh;
@@ -70,12 +75,20 @@ export async function GET(req: Request) {
     }
   }
 
+  const token = session?.token ?? process.env.GITHUB_TOKEN ?? null;
+  if (!token && SELF.some((re) => re.test(path))) {
+    return NextResponse.json(
+      { error: "that endpoint only answers for a signed-in account", status: 401 },
+      { status: 401 },
+    );
+  }
+
   const upstream = new URL(API + path);
   for (const [k, v] of url.searchParams) if (k !== "p") upstream.searchParams.set(k, v);
 
   const res = await fetch(upstream, {
     headers: {
-      Authorization: `Bearer ${session.token}`,
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       Accept:
         path.endsWith("/starred") || path.endsWith("/events/public")
           ? "application/vnd.github.star+json"

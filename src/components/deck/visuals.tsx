@@ -388,6 +388,301 @@ export function RatioBar({
   );
 }
 
+/* -------------------------------------------------------- diverging balance */
+
+/**
+ * Two hands, one spine. Added lines grow right, deleted lines grow left, so the
+ * card shows which way the year pulled instead of two bars that both start from
+ * the same edge and have to be compared by eye.
+ */
+export function Balance({
+  add,
+  del,
+  labelA,
+  labelB,
+  net,
+  delay = 0.5,
+}: {
+  add: number;
+  del: number;
+  labelA: string;
+  labelB: string;
+  net: string;
+  delay?: number;
+}) {
+  const reduce = useReducedMotion();
+  const max = Math.max(1, add, del);
+  const pct = (n: number) => `${Math.max(5, (n / max) * 100)}%`;
+  const bar = (side: "l" | "r", n: number, color: string, hits: boolean) => ({
+    className: `h-3.5 ${side === "r" ? "rounded-r-full" : "rounded-l-full"}`,
+    style: { width: pct(n), background: color },
+    initial: reduce
+      ? { clipPath: "inset(0 0 0 0)" }
+      : { clipPath: side === "r" ? "inset(0 100% 0 0)" : "inset(0 0 0 100%)" },
+    animate: { clipPath: "inset(0 0 0 0)" },
+    transition: {
+      type: "spring" as const,
+      stiffness: 170,
+      damping: 22,
+      delay: side === "r" ? delay : delay + 0.2,
+      onComplete: () => {
+        if (hits && !reduce) cue("sweep");
+      },
+    },
+  });
+  return (
+    <div className="mt-7 w-full">
+      <div className="grid grid-cols-2 text-[0.72rem] leading-none">
+        <span className="opacity-60">{labelB}</span>
+        <span className="text-right opacity-85">{labelA}</span>
+      </div>
+      <div className="relative mt-3 space-y-2.5">
+        {/* the spine is the one part of this card that has to survive the export
+            untouched, so it is a plain rule rather than an animated stroke */}
+        <span
+          className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-white/45"
+          aria-hidden="true"
+        />
+        <div className="flex">
+          <div className="w-1/2" />
+          <div className="flex w-1/2 justify-start">
+            <motion.div {...bar("r", add, "#fff", true)} />
+          </div>
+        </div>
+        <div className="flex">
+          <div className="flex w-1/2 justify-end">
+            <motion.div {...bar("l", del, "rgb(255 255 255 / 0.42)", false)} />
+          </div>
+          <div className="w-1/2" />
+        </div>
+      </div>
+      <p className="tnum mt-3.5 text-center font-mono text-[0.72rem] opacity-60">{net}</p>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------- two doorways */
+
+/**
+ * The two busiest repositories as doorways sized by what went through them. Area
+ * rather than height, because the beat is about how close the second home came and
+ * a bar chart of two bars says that badly.
+ */
+export function Doorway({
+  first,
+  second,
+  labelFirst,
+  labelSecond,
+  color,
+  delay = 0.42,
+}: {
+  first: number;
+  second: number;
+  labelFirst: string;
+  labelSecond: string;
+  color: string;
+  delay?: number;
+}) {
+  const reduce = useReducedMotion();
+  const size = (n: number) => Math.round(74 + Math.sqrt(Math.min(1, n / Math.max(1, first))) * 56);
+  const door = (n: number, label: string, hot: boolean) => (
+    <div className="flex flex-col items-center gap-2.5">
+      <motion.div
+        className="grid place-content-center rounded-[1.6rem_1.6rem_0.55rem_0.55rem] ring-1 ring-inset"
+        style={{
+          width: size(n),
+          height: size(n) * 1.22,
+          background: hot ? color : "rgb(255 255 255 / 0.13)",
+          boxShadow: hot ? `0 14px 40px -16px ${color}` : undefined,
+          color: hot ? "rgba(6,10,16,0.86)" : undefined,
+        }}
+        initial={reduce ? { opacity: 1, y: 0 } : { opacity: 0, y: 26 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{
+          type: "spring",
+          stiffness: 210,
+          damping: 20,
+          delay: hot ? delay + 0.16 : delay,
+          onComplete: () => {
+            if (!reduce && hot) cue("tick", 3);
+          },
+        }}
+      >
+        <span className="display tnum text-[1.5rem] leading-none">{n}</span>
+      </motion.div>
+      <span
+        className="font-mono text-[0.62rem] uppercase tracking-[0.14em]"
+        style={{ opacity: hot ? 0.95 : 0.55 }}
+      >
+        {label}
+      </span>
+    </div>
+  );
+  return (
+    <div className="mt-2 flex w-full items-end justify-center gap-6">
+      {door(first, labelFirst, false)}
+      {door(second, labelSecond, true)}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ night sky */
+
+/**
+ * The night as a sky rather than another clock: a horizon, the arc the commits
+ * travelled along, and the moon parked at the latest hour the data can prove. The
+ * hours beat already owns the dial, and two dials in one deck is why the deck was
+ * read as repetitive.
+ */
+export function NightSky({
+  lateHour,
+  center,
+  caption,
+  still = false,
+  ticks,
+}: {
+  lateHour: number | null;
+  center: string;
+  caption: string;
+  still?: boolean;
+  /** the hours the arc spans, first and last, printed at the two ends */
+  ticks: string[];
+}) {
+  const reduce = useReducedMotion();
+  const drawn = !reduce && !still;
+  const R = 104;
+  const CX = 130;
+  const CY = 128;
+  /* 22:00 sits on the left horizon and 05:00 on the right, so the moon walks the
+     arc the way the night actually passes: down at one end, up at the other */
+  const at = (hour: number) => {
+    const t = (((hour - 22 + 24) % 24) + 0.0000001) / 7;
+    const theta = Math.PI * (1 - Math.min(1, t));
+    return { x: Math.round((CX + Math.cos(theta) * R) * 1000) / 1000, y: Math.round((CY - Math.sin(theta) * R) * 1000) / 1000 };
+  };
+  const moon = lateHour === null ? null : at(lateHour);
+  const arc = `M ${CX - R} ${CY} A ${R} ${R} 0 0 1 ${CX + R} ${CY}`;
+  return (
+    <div className="relative mx-auto w-full" style={{ maxWidth: "min(258px, 74cqw)" }}>
+      <svg viewBox="0 0 260 150" className="w-full" aria-hidden="true">
+        <path d={`${arc} Z`} fill="rgb(255 255 255 / 0.07)" />
+        {[
+          [38, 34],
+          [72, 18],
+          [196, 26],
+          [228, 52],
+          [156, 12],
+          [110, 26],
+        ].map(([x, y], i) => (
+          <circle key={i} cx={x} cy={y} r={i % 3 === 0 ? 1.7 : 1.1} fill="#fff" opacity="0.5" />
+        ))}
+        <motion.path
+          d={arc}
+          fill="none"
+          stroke="rgb(255 255 255 / 0.55)"
+          strokeWidth="1.6"
+          strokeDasharray="2 5"
+          initial={drawn ? { pathLength: 0 } : false}
+          animate={{ pathLength: 1 }}
+          transition={{ duration: 1.15, ease: [0.16, 1, 0.3, 1] }}
+        />
+        <line x1="8" y1={CY} x2="252" y2={CY} stroke="rgb(255 255 255 / 0.35)" strokeWidth="1.4" />
+        {moon ? (
+          <motion.g
+            initial={drawn ? { opacity: 0, scale: 0.4 } : false}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{
+              type: "spring",
+              stiffness: 190,
+              damping: 16,
+              delay: drawn ? 0.72 : 0,
+              onComplete: () => {
+                if (drawn) cue("ding");
+              },
+            }}
+            style={{ transformOrigin: `${moon.x}px ${moon.y}px` }}
+          >
+            <circle cx={moon.x} cy={moon.y} r="21" fill="rgb(255 255 255 / 0.16)" />
+            <circle cx={moon.x} cy={moon.y} r="13" fill="#fff" />
+            <circle cx={moon.x + 6.5} cy={moon.y - 3} r="11" fill="rgb(20 22 46 / 0.92)" />
+          </motion.g>
+        ) : null}
+      </svg>
+      <div className="pointer-events-none absolute inset-x-0 bottom-1 flex flex-col items-center">
+        <div className="tnum display text-[1.5rem] leading-none">{center}</div>
+        <div className="mt-1 font-mono text-[0.6rem] uppercase tracking-[0.14em] opacity-70">
+          {caption}
+        </div>
+      </div>
+      <div className="tnum absolute bottom-[-1.15rem] left-0 right-0 flex justify-between font-mono text-[0.62rem] opacity-55">
+        <span>{ticks[0]}</span>
+        <span>{ticks[1]}</span>
+      </div>
+    </div>
+  );
+}
+
+/* --------------------------------------------------------------- peer rows */
+
+/**
+ * The people who show up beside your name. A monogram rather than an avatar: the
+ * card has to rasterise in the browser that renders it, and a GitHub image host
+ * that does not send CORS headers would leave five empty circles in the export.
+ */
+export function PeerList({
+  people,
+  viaLabel,
+  delay = 0.34,
+}: {
+  people: { login: string; hits: number; via: "pr" | "issue" | "review" | "repo" }[];
+  viaLabel: (via: "pr" | "issue" | "review" | "repo") => string;
+  delay?: number;
+}) {
+  const reduce = useReducedMotion();
+  const max = Math.max(1, ...people.map((p) => p.hits));
+  return (
+    <ul className="mt-2 w-full space-y-2">
+      {people.map((p, i) => (
+        <motion.li
+          key={p.login}
+          className="flex items-center gap-3 rounded-full bg-white/10 py-1.5 pl-1.5 pr-4 ring-1 ring-inset ring-white/16"
+          initial={reduce ? { opacity: 1 } : { opacity: 0, x: i % 2 ? 24 : -24 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{
+            type: "spring",
+            stiffness: 230,
+            damping: 21,
+            delay: delay + i * 0.1,
+            onComplete: () => {
+              if (!reduce) cue("tick", i);
+            },
+          }}
+        >
+          <span className="display grid h-9 w-9 shrink-0 place-content-center rounded-full bg-white/85 text-[0.95rem] leading-none text-[#12121a]">
+            {p.login.slice(0, 1).toUpperCase()}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate font-mono text-[0.86rem] leading-tight">@{p.login}</span>
+            <span className="mt-1 block text-[0.66rem] leading-none opacity-60">{viaLabel(p.via)}</span>
+          </span>
+          <span className="flex shrink-0 flex-col items-end gap-1">
+            <span className="tnum display text-[1.05rem] leading-none">{p.hits}</span>
+            <span className="block h-[3px] w-10 overflow-hidden rounded-full bg-white/20">
+              <motion.span
+                className="block h-full rounded-full bg-white/85"
+                style={{ width: `${Math.max(14, (p.hits / max) * 100)}%` }}
+                initial={reduce ? { clipPath: "inset(0 0 0 0)" } : { clipPath: "inset(0 100% 0 0)" }}
+                animate={{ clipPath: "inset(0 0 0 0)" }}
+                transition={{ type: "spring", stiffness: 190, damping: 20, delay: delay + 0.2 + i * 0.1 }}
+              />
+            </span>
+          </span>
+        </motion.li>
+      ))}
+    </ul>
+  );
+}
+
 /* ------------------------------------------------------------- year ticks */
 
 /**
@@ -674,4 +969,74 @@ export function Pill({
     outline: "text-white ring-1 ring-inset ring-white/40",
   } as const;
   return <span className={`${base} ${tones[tone]}`}>{children}</span>;
+}
+
+/* ------------------------------------------------------------- year ribbon */
+
+/**
+ * Twelve months as one silhouette. The final card needs an object that belongs
+ * to nobody else in the deck, and the shape of a year — when it got loud, when
+ * it went quiet — is the only thing a list of totals cannot say.
+ */
+export function YearRibbon({
+  counts,
+  names,
+  peak,
+  hues,
+  caption,
+  delay = 0.42,
+}: {
+  counts: number[];
+  names: readonly string[];
+  peak: number;
+  /** one colour per month; the peak goes white so the loudest month still wins */
+  hues: readonly string[];
+  caption: string;
+  delay?: number;
+}) {
+  const reduce = useReducedMotion();
+  const max = Math.max(1, ...counts);
+  const lo = Math.min(...counts);
+  /** an even year still has to show its months, so a flat year draws flat-full */
+  const pct = (n: number) => (max === lo ? 100 : Math.round(14 + (86 * (n - lo)) / (max - lo)));
+  return (
+    <figure className="mt-6 w-full">
+      <figcaption className="eyebrow mb-2.5 opacity-65">{caption}</figcaption>
+      <div className="grid grid-cols-12 items-end gap-[0.28rem]">
+        {counts.map((n, i) => (
+          <div key={i} className="flex flex-col items-center gap-1.5">
+            <div className="flex h-16 w-full items-end">
+              <motion.div
+                className="w-full rounded-[3px]"
+                style={{
+                  height: `${pct(n)}%`,
+                  transformOrigin: "bottom center",
+                  background: i === peak ? "#fff" : hues[i % hues.length],
+                  boxShadow: i === peak ? "0 0 22px -2px rgb(255 255 255 / 0.85)" : undefined,
+                }}
+                initial={reduce ? { scaleY: 1 } : { scaleY: 0 }}
+                animate={{ scaleY: 1 }}
+                transition={{
+                  type: "spring",
+                  stiffness: 210,
+                  damping: 19,
+                  delay: delay + i * 0.032,
+                  // twelve ticks over half a second is a rattling bin, not a beat
+                  onComplete: () => {
+                    if (i === peak && !reduce) cue("sweep");
+                  },
+                }}
+              />
+            </div>
+            <span
+              className="font-mono text-[0.56rem] leading-none"
+              style={{ opacity: i === peak ? 1 : 0.55 }}
+            >
+              {names[i]?.slice(0, 3)}
+            </span>
+          </div>
+        ))}
+      </div>
+    </figure>
+  );
 }

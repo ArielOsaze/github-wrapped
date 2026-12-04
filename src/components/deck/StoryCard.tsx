@@ -2,17 +2,23 @@
 
 import { useT } from "@/components/LocaleProvider";
 import { compact, formatDay, nf } from "@/lib/i18n";
+import { hourLabel } from "@/lib/wrapped/activity";
 import {
+  Balance,
   ContribField,
   CountUp,
+  Doorway,
   FieldLegend,
   HourDial,
+  NightSky,
+  PeerList,
   Pill,
   RepoFan,
   RatioBar,
   ShareBars,
   StatChips,
   WeekBars,
+  YearRibbon,
   YearTicks,
 } from "./visuals";
 import type { Slide } from "./slides";
@@ -37,16 +43,40 @@ const COPY: Record<Slide["kind"], string> = {
   language: "topLanguage",
   stack: "stack",
   repo: "topRepo",
+  home: "home",
   streak: "streak",
   hours: "hours",
+  night: "night",
   lines: "lines",
   shipping: "shipping",
+  peers: "peers",
   taste: "taste",
   born: "born",
   age: "age",
   persona: "persona",
   summary: "summary",
 };
+
+/** the dictionary field naming how a coworker crossed your path */
+const VIA = {
+  pr: "viaPr",
+  issue: "viaIssue",
+  review: "viaReview",
+  repo: "viaRepo",
+} as const;
+
+/** which proof the age beat ended up using */
+const AGE_PROOF = {
+  commit: "sinceCommit",
+  repo: "sinceRepo",
+  account: "sinceAccount",
+} as const;
+
+const AGE_SPAN = {
+  commit: "ticksCommit",
+  repo: "ticksRepo",
+  account: "ticksAccount",
+} as const;
 
 /**
  * One beat of the deck. The card is a parallax stage: the light field travels
@@ -106,7 +136,7 @@ export function StoryCard({
       )}
       <div className="relative z-10 flex h-full flex-col">
         {/* every beat carries whose year it is, in plain type. a "KARTU TIGA
-            3/14" slug is a dashboard tell, and the progress bar already
+            3/17" slug is a dashboard tell, and the progress bar already
             carries the position */}
         {slide.kind === "intro" || slide.kind === "summary" ? null : (
           <Layer d={4} className="flex justify-center">
@@ -240,6 +270,48 @@ export function StoryCard({
           </div>
         )}
 
+        {slide.kind === "home" && (
+          /* the doors carry the ratio, the type carries the name: a beat about a
+             second repository has to make the repository legible, not only its
+             share, so the disc sizes do the comparing and the sentence below
+             keeps the proof */
+          <div className="flex h-full flex-col justify-center gap-7 text-center">
+            <Layer d={5}>
+              <h2 data-caption className="display mx-auto max-w-[22ch] text-[clamp(1.5rem,6cqw,2.1rem)] leading-[1.06]">
+                <SplitText text={c("line")} step={0.04} y={12} />
+              </h2>
+            </Layer>
+            <Layer d={12} className="mx-auto w-full">
+              <Doorway
+                first={slide.first}
+                second={slide.commits}
+                labelFirst={c("first")}
+                labelSecond={c("second")}
+                color={slide.color}
+              />
+            </Layer>
+            <Layer d={7}>
+              <p
+                data-caption
+                data-final={slide.full.split("/").slice(1).join("/")}
+                className="mx-auto max-w-[26ch] font-mono text-[clamp(1.05rem,4.7cqw,1.45rem)] leading-tight tracking-tight"
+              >
+                <Land delay={0.2}>{slide.full.split("/").slice(1).join("/")}</Land>
+              </p>
+              <p className="mx-auto mt-2 max-w-[32ch] text-[0.78rem] leading-relaxed opacity-60">
+                {slide.desc || c("noDesc")}
+              </p>
+              <p className="mx-auto mt-3 max-w-[33ch] text-[0.86rem] leading-relaxed opacity-85">
+                {c("sub", { pct: Math.round(slide.share * 100) })}
+              </p>
+              <p className="mx-auto mt-2 max-w-[34ch] text-[0.74rem] leading-relaxed opacity-55">
+                {c("detail", { n: num(slide.commits), first: num(slide.first) })}
+                {slide.language ? ` ${c("lang", { lang: slide.language })}` : ""}
+              </p>
+            </Layer>
+          </div>
+        )}
+
         {slide.kind === "streak" && (
           <div className="flex h-full flex-col justify-center gap-9 text-center">
             <Layer d={5}>
@@ -319,38 +391,98 @@ export function StoryCard({
           </div>
         )}
 
+        {slide.kind === "night" && (
+          /* the hours beat owns the clock, so this one gets a sky: the moon parks
+             on the arc at the latest hour the timestamps can prove, and the three
+             tiles below say how much of the year that habit cost */
+          <div className="flex h-full flex-col justify-center gap-7 text-center">
+            <Layer d={5}>
+              <h2 data-caption className="display mx-auto max-w-[24ch] text-[clamp(1.45rem,5.9cqw,2rem)] leading-[1.06]">
+                {slide.share >= 0.12
+                  ? c("line", { pct: Math.round(slide.share * 100) })
+                  : c("soft", { pct: Math.round(slide.share * 100) })}
+              </h2>
+            </Layer>
+            <Layer d={12} className="mx-auto w-full">
+              <NightSky
+                lateHour={slide.lateHour}
+                center={
+                  slide.lateHour === null
+                    ? num(slide.nights)
+                    : hourLabel(slide.lateHour, locale)
+                }
+                caption={slide.lateHour === null ? c("chipNights") : c("arc")}
+                ticks={L<string>("deck.night.ticks")}
+                still={stillShot}
+              />
+            </Layer>
+            <Layer d={7}>
+              <StatChips
+                items={[
+                  { value: num(slide.deep), label: c("chipDeep") },
+                  { value: num(slide.nights), label: c("chipNights") },
+                  { value: num(slide.run), label: c("chipRun") },
+                ]}
+                delay={0.6}
+              />
+            </Layer>
+            <Layer d={4} className="flex flex-col items-center gap-2">
+              <p className="mx-auto max-w-[34ch] text-[0.85rem] leading-relaxed opacity-75">
+                {slide.run >= 2 && slide.runStart
+                  ? c("run", { run: slide.run, date: formatDay(slide.runStart, locale) })
+                  : c("solo")}
+              </p>
+              {slide.lateHour !== null ? (
+                <p className="mx-auto max-w-[34ch] text-[0.74rem] leading-relaxed opacity-55">
+                  {c("late", { hour: hourLabel(slide.lateHour, locale) })}
+                </p>
+              ) : null}
+              {slide.partial ? (
+                <p className="mx-auto max-w-[36ch] text-[0.72rem] leading-relaxed opacity-45">
+                  {c("note")}
+                </p>
+              ) : null}
+            </Layer>
+          </div>
+        )}
+
         {slide.kind === "lines" && (
-          <div className="flex h-full flex-col items-center justify-center gap-9 text-center">
+          <div className="flex h-full flex-col items-center justify-center gap-8 text-center">
             {slide.add === null || slide.del === null ? (
               <p className="mx-auto max-w-[30ch] text-[1.05rem] leading-relaxed opacity-85">{c("unknown")}</p>
             ) : (
               <>
-                {/* the bar travels with its own labels, so the two numbers above it
-                    read as masuk/keluar instead of floating over an empty half-card */}
-                <div className="flex w-full flex-col items-center gap-8">
-                  <Layer d={10}>
-                    <p className="display display-hero echo-type text-[clamp(2.3rem,10cqw,3.9rem)] leading-[0.86]">
-                      +{compact(slide.add, locale)}
-                    </p>
-                    <p className="display mt-2 text-[clamp(1.5rem,6cqw,2.3rem)] leading-[1] opacity-55">
-                      &minus;{compact(slide.del, locale)}
-                    </p>
-                  </Layer>
-                  <Layer d={6} className="w-full">
-                    <RatioBar
-                      a={slide.add}
-                      b={slide.del}
-                      labelA={c("ratioAdd")}
-                      labelB={c("ratioDel")}
-                      colorA={slide.a}
-                      delay={0.62}
-                    />
-                  </Layer>
-                </div>
+                <Layer d={5}>
+                  <h2 data-caption className="display mx-auto max-w-[20ch] text-[clamp(1.5rem,6cqw,2.1rem)] leading-[1.06]">
+                    {c("line")}
+                  </h2>
+                </Layer>
+                {/* both numbers stay on the card at once: the beat is the pair, and
+                    one of them alone is just another total */}
+                <Layer d={10} className="flex w-full items-end justify-center gap-7">
+                  <p className="display display-hero echo-type text-[clamp(2.1rem,9.4cqw,3.6rem)] leading-[0.86]">
+                    +{compact(slide.add, locale)}
+                  </p>
+                  <p className="display text-[clamp(1.45rem,6.2cqw,2.3rem)] leading-[1] opacity-50">
+                    &minus;{compact(slide.del, locale)}
+                  </p>
+                </Layer>
+                <Layer d={6} className="w-full">
+                  <Balance
+                    add={slide.add}
+                    del={slide.del}
+                    labelA={c("ratioAdd")}
+                    labelB={c("ratioDel")}
+                    net={c("net", { n: compact(Math.abs(slide.add - slide.del), locale) })}
+                    delay={0.6}
+                  />
+                </Layer>
                 <p data-caption className="mx-auto max-w-[32ch] text-[0.9rem] leading-relaxed opacity-80">
                   {slide.cleaner
                     ? c("cleaner")
-                    : c("sub", { net: compact(slide.add - slide.del, locale) })}
+                    : Math.abs(slide.add - slide.del) <= 0.08 * Math.max(slide.add, slide.del)
+                      ? c("equal")
+                      : c("sub", { net: compact(slide.add - slide.del, locale) })}
                 </p>
               </>
             )}
@@ -378,6 +510,31 @@ export function StoryCard({
               />
             }
           />
+        )}
+
+        {slide.kind === "peers" && (
+          /* names, not a count of pull requests: the shipping beat already took
+             the volume. The window is disclosed in the last line because the
+             event feed is not a year of colleagues, and pretending it is would
+             be the kind of number this deck keeps refusing to invent */
+          <div className="flex h-full flex-col justify-center gap-8 text-center">
+            <Layer d={5}>
+              <h2 data-caption className="display mx-auto max-w-[22ch] text-[clamp(1.5rem,6cqw,2.1rem)] leading-[1.06]">
+                <SplitText text={c("line")} step={0.04} y={12} />
+              </h2>
+              <p className="mx-auto mt-3 max-w-[32ch] text-[0.85rem] leading-relaxed opacity-75">
+                {c("sub", { n: slide.people.length })}
+              </p>
+            </Layer>
+            <Layer d={11} className="mx-auto w-full">
+              <PeerList people={slide.people} viaLabel={(v) => c(VIA[v])} />
+            </Layer>
+            <Layer d={4}>
+              <p className="mx-auto max-w-[38ch] text-[0.72rem] leading-relaxed opacity-50">
+                {c("note")}
+              </p>
+            </Layer>
+          </div>
         )}
 
         {slide.kind === "taste" && (
@@ -414,7 +571,9 @@ export function StoryCard({
 
         {slide.kind === "age" && (
           /* the number is the joke and the strip is the proof: a bare "3 years"
-             is a claim, three years of marks between two dates is a history */
+             is a claim, three years of marks between two dates is a history. The
+             card also says which proof it used, because an account age and a
+             coding age are different facts dressed in the same unit */
           <BigNumber
             pulse="plume"
             lead={c("line")}
@@ -422,13 +581,13 @@ export function StoryCard({
             chars={String(slide.years).length}
             unit={c("unit")}
             sub={c("stage", { stage: slide.stage })}
-            footnote={c(slide.source === "account" ? "sinceAccount" : "sincePush", {
-              label: slide.joinedLabel,
-            })}
+            footnote={c(AGE_PROOF[slide.source], { label: slide.joinedLabel })}
             after={
               <YearTicks
                 years={slide.ticks}
-                caption={c("ticks", { n: num(slide.days), year: slide.ticks[slide.ticks.length - 1] })}
+                caption={`${c(AGE_SPAN[slide.source], { n: num(slide.days) })} ${t("deck.age.until", {
+                  year: slide.ticks[slide.ticks.length - 1],
+                })}`}
               />
             }
           />
@@ -602,61 +761,110 @@ function BigNumber({
   );
 }
 
+/** the year's twelve months, warm to cool, so the ribbon reads as one spectrum */
+const RIBBON_HUES = [
+  "#ff4d5e",
+  "#ff8a3d",
+  "#ffd23d",
+  "#8be36b",
+  "#35e0b0",
+  "#3ad4f2",
+  "#4f9bff",
+  "#7b7bff",
+  "#b56bff",
+  "#ef5fd0",
+  "#ff6b9a",
+  "#ff9db8",
+];
+
+/** four neon chips, black type: the recap reads as a sticker sheet, not a table */
+const CHIP_HUES = ["#1df176", "#00e0ff", "#ffe93d", "#ff5ea8"];
+
 function SummaryBody({ slide }: { slide: Extract<Slide, { kind: "summary" }> }) {
   const { t, locale } = useT();
   const n = nf(locale);
   const c = (field: string, vars?: Record<string, string | number>) =>
     t(`deck.summary.${field}`, vars);
-  const stats: [string, string][] = [
-    [c("statCommits"), n.format(slide.commits)],
-    [c("statRepos"), String(slide.repos)],
-    [c("statDays"), String(slide.days)],
-    [c("statStreak"), String(slide.streak)],
-    [c("statLang"), slide.language ?? "—"],
-    [c("statPersona"), slide.persona],
+  const chips = [
+    `${n.format(slide.days)} ${c("statDays")}`,
+    `${slide.repos} ${c("statRepos")}`,
+    `${slide.streak} ${c("statStreak")}`,
+    slide.language ? `${slide.language} ${slide.langPct}%` : "—",
   ];
 
   return (
     <div className="mt-6 flex h-full flex-col">
-      {/* the summary carries less than the other beats, and left alone all of
-          that slack fell between the last stat and the credit, which read as an
-          unfinished card. The block is centred in the space it has, and the
-          credit keeps its place at the bottom. */}
-      <div className="flex flex-1 flex-col justify-center">
-        <span className="eyebrow opacity-70">{c("eyebrow")}</span>
-        <Layer d={6}>
-          <div className="mt-4 flex items-center gap-3.5">
-            {/* plain img on purpose: next/image rewrites the src, which html-to-image cannot re-fetch cross-origin */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={slide.avatar}
-              alt=""
-              width={56}
-              height={56}
-              className="h-14 w-14 shrink-0 rounded-full bg-white/15 object-cover ring-1 ring-white/25"
-            />
-            <div className="min-w-0">
-              <h2 data-caption className="display display-hero line-clamp-2 text-[clamp(1.5rem,6.2cqw,2.15rem)] [overflow-wrap:break-word]">
-                {c("title", { name: slide.name, year: slide.year })}
-              </h2>
-              <p className="mt-1 font-mono text-[0.8rem] opacity-70">@{slide.login}</p>
-            </div>
+      {/* the card that gets posted says one thing loudly, then lets the colour do
+          the rest: the total, the shape of the year, four chips, and who the year
+          made you */}
+      <Layer d={5}>
+        <span className="eyebrow opacity-80">{c("eyebrow")}</span>
+        <div className="mt-3.5 flex items-center gap-3.5">
+          {/* plain img on purpose: next/image rewrites the src, which html-to-image cannot re-fetch cross-origin */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={slide.avatar}
+            alt=""
+            width={52}
+            height={52}
+            className="h-13 w-13 shrink-0 rounded-full bg-white/20 object-cover ring-2 ring-white/60"
+          />
+          <div className="min-w-0">
+            <h2 data-caption className="display display-hero line-clamp-2 text-[clamp(1.4rem,5.9cqw,2rem)] leading-[1.12] [overflow-wrap:break-word]">
+              {c("title", { name: slide.name, year: slide.year })}
+            </h2>
+            <p className="mt-1 font-mono text-[0.78rem] opacity-75">@{slide.login}</p>
           </div>
-        </Layer>
-        <p className="mt-5 text-[0.85rem] leading-relaxed opacity-70">{c("sub")}</p>
-        <Layer d={10} className="mt-9">
-          <span className="rule" />
-          <dl className="grid grid-cols-2 gap-x-5 gap-y-7 pt-7">
-            {stats.map(([label, value]) => (
-              <div key={label}>
-                <dt className="text-[0.68rem] tracking-[0.12em] uppercase opacity-60">{label}</dt>
-                <dd className="display tnum mt-1.5 line-clamp-2 text-[clamp(1.45rem,6cqw,1.9rem)] leading-[1.05] [overflow-wrap:break-word]">{value}</dd>
-              </div>
-            ))}
-          </dl>
-        </Layer>
-      </div>
-      <p className="flex items-center gap-2 pt-7 text-[0.7rem] opacity-55">
+        </div>
+      </Layer>
+
+      <Layer d={8} className="relative mt-7">
+        <span className="rule" />
+        {/* one ring, timed to the number: the finale earns a hit, not a shimmer */}
+        <div className="relative">
+          <Shockwave color="#fff" size={300} delay={0.5} />
+          <p
+            data-caption
+            className="display tnum relative mt-5 text-[clamp(3.4rem,17cqw,5.4rem)] leading-[0.88]"
+            style={{ textShadow: "0 0 44px rgb(255 255 255 / 0.35)" }}
+          >
+            {n.format(slide.commits)}
+          </p>
+        </div>
+        <p className="mt-3 text-[0.9rem] leading-snug opacity-85">
+          {c("headline", { days: slide.days })}
+        </p>
+      </Layer>
+
+      <Layer d={11} className="mt-7">
+        <YearRibbon
+          counts={slide.monthCounts}
+          names={slide.monthNames}
+          peak={slide.peakMonth}
+          hues={RIBBON_HUES}
+          caption={c("shape")}
+        />
+      </Layer>
+
+      <Layer d={14} className="mt-7 grid grid-cols-2 gap-x-2.5 gap-y-2.5 justify-items-start">
+        {chips.map((chip, i) => (
+          <span
+            key={chip}
+            className="inline-flex items-center rounded-full px-3 py-1.5 text-[0.72rem] font-semibold leading-none whitespace-nowrap"
+            style={{ background: CHIP_HUES[i % CHIP_HUES.length], color: "#07110c" }}
+          >
+            {chip}
+          </span>
+        ))}
+      </Layer>
+
+      <Layer d={17} className="mt-auto pt-6">
+        <p className="display text-[clamp(1.25rem,5.4cqw,1.75rem)] leading-[1.12]">
+          {c("closing", { persona: slide.persona })}
+        </p>
+      </Layer>
+
+      <p className="flex items-center gap-2 pt-5 text-[0.68rem] opacity-60">
         <Logo size={15} word={false} spin={false} />
         {c("caption")}
       </p>

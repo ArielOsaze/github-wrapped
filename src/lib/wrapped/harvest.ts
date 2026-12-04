@@ -1,6 +1,7 @@
-import { GhClient, GhError, sleep, type GhResponse } from "./api";
+import { GhClient, GhError, parseHandle, sleep, type GhResponse } from "./api";
 import { rollupActivity } from "./activity";
 import type {
+  Collaborator,
   HarvestProgress,
   Identity,
   LanguageSlice,
@@ -44,6 +45,12 @@ interface RawEvent {
   type: string;
   created_at: string;
   repo?: { name: string };
+  /** the shapes that name another person, which is how the coworker beat exists */
+  payload?: {
+    pull_request?: { user?: { login?: string } };
+    issue?: { user?: { login?: string } };
+    comment?: { user?: { login?: string } };
+  };
 }
 
 interface RawContributorWeek {
@@ -95,6 +102,12 @@ export interface HarvestOptions {
   budget?: number;
   /** extra repos contributed to but not owned, discovered through the event feed */
   maxCandidates?: number;
+  /**
+   * Whose year to read. Left out, the harvest asks GitHub who the token belongs
+   * to. Given, everything is read off that account's public page: no token, no
+   * scopes, nothing private reachable — which is what a username-only product is.
+   */
+  login?: string;
 }
 
 const LANG_COLORS: Record<string, string> = {
@@ -147,11 +160,23 @@ export async function harvest(opts: HarvestOptions): Promise<WrappedStats> {
   const emit = (p: HarvestProgress) => onProgress?.({ ...p, requestsUsed: client.requests });
 
   let skipped = 0;
-  const within = () => client.requests < budget;
+  /* Stop with room left on the meter. A public read is 60 calls an hour for the
+     whole server, so a harvest that walks into the 403 loses the rest of the year
+     and the run ends in an error screen; a harvest that stops at three leaves a
+     shorter deck and the coverage line that explains it. */
+  const within = () =>
+    client.requests < budget && (client.rateRemaining === null || client.rateRemaining > 3);
 
   /* 1. identity ---------------------------------------------------- */
   emit({ phase: "identity", done: 0, total: 6, current: null, requestsUsed: 0 });
-  const me = await client.get<RawUser>("/user");
+  const asked = opts.login ? parseHandle(opts.login) : null;
+  if (opts.login && !asked) {
+    throw new GhError(`"${opts.login}" is not a GitHub username`, 422, "not-found");
+  }
+  // a named account is read off its public page; otherwise GitHub answers for the token
+  const me = asked
+    ? await client.get<RawUser>(`/users/${asked}`)
+    : await client.get<RawUser>("/user");
   const login = me.data.login;
   const identity: Identity = {
     login: me.data.login,
@@ -168,13 +193,18 @@ export async function harvest(opts: HarvestOptions): Promise<WrappedStats> {
   const seen = new Map<string, RawRepo>();
   for (let page = 1; page <= 5; page++) {
     if (!within()) break;
-    const res = await client.get<RawRepo[]>("/user/repos", {
-      affiliation: "owner,collaborator,organization_member",
-      sort: "pushed",
-      direction: "desc",
-      per_page: 100,
-      page,
-    });
+    const res = await client.get<RawRepo[]>(
+      asked ? `/users/${login}/repos` : "/user/repos",
+      {
+        // the affiliation dial only exists on the authenticated listing, and it is
+        // the difference between public work and everything a token can reach
+        ...(asked ? {} : { affiliation: "owner,collaborator,organization_member" }),
+        sort: "pushed",
+        direction: "desc",
+        per_page: 100,
+        page,
+      },
+    );
     const rows = res.data ?? [];
     for (const r of rows) seen.set(r.full_name.toLowerCase(), r);
     if (rows.length < 100) break;
@@ -186,12 +216,23 @@ export async function harvest(opts: HarvestOptions): Promise<WrappedStats> {
   /* 3. event feed: find repos we push to but do not appear in /user/repos */
   emit({ phase: "repos", done: 2, total: 6, current: null, requestsUsed: client.requests });
   const extraRepos = new Set<string>();
+  /** who else was in the room: the event feed is the only public record of that */
+  const peers = new Map<string, Collaborator>();
   const eventBuckets: { pushes: number; prs: number; reviews: number; issues: number; created: number } = {
     pushes: 0,
     prs: 0,
     reviews: 0,
     issues: 0,
     created: 0,
+  };
+  const self = login.toLowerCase();
+  const notePeer = (name: string | undefined, via: Collaborator["via"]) => {
+    if (!name) return;
+    const key = name.toLowerCase();
+    if (key === self) return;
+    const seen = peers.get(key);
+    if (seen) seen.hits++;
+    else peers.set(key, { login: name, hits: 1, via });
   };
   try {
     for (let page = 1; page <= 3 && within(); page++) {
@@ -207,10 +248,22 @@ export async function harvest(opts: HarvestOptions): Promise<WrappedStats> {
         if (ev.type === "PushEvent") {
           eventBuckets.pushes++;
           if (!seen.has(full)) extraRepos.add(full);
-        } else if (ev.type === "PullRequestEvent") eventBuckets.prs++;
-        else if (ev.type === "PullRequestReviewEvent") eventBuckets.reviews++;
-        else if (ev.type === "IssuesEvent") eventBuckets.issues++;
-        else if (ev.type === "CreateEvent") eventBuckets.created++;
+          // pushing into someone else's repository is the plainest coworker there is
+          notePeer(full.split("/")[0], "repo");
+        } else if (ev.type === "PullRequestEvent") {
+          eventBuckets.prs++;
+          notePeer(ev.payload?.pull_request?.user?.login, "pr");
+        } else if (ev.type === "PullRequestReviewEvent") {
+          eventBuckets.reviews++;
+          notePeer(ev.payload?.pull_request?.user?.login, "review");
+        } else if (ev.type === "IssuesEvent") {
+          eventBuckets.issues++;
+          notePeer(ev.payload?.issue?.user?.login, "issue");
+        } else if (ev.type === "IssueCommentEvent") {
+          notePeer(ev.payload?.comment?.user?.login, "issue");
+        } else if (ev.type === "PullRequestReviewCommentEvent") {
+          notePeer(ev.payload?.comment?.user?.login, "review");
+        } else if (ev.type === "CreateEvent") eventBuckets.created++;
       }
       if (rows.length < 100) break;
       const oldest = rows.at(-1)?.created_at;
@@ -438,6 +491,44 @@ export async function harvest(opts: HarvestOptions): Promise<WrappedStats> {
     search(`is:review reviewed-by:${login}`),
   ]);
 
+  /* How long this person has been coding, taken from the work and not the
+     signup. Commit search is the only public call that returns an old commit
+     without walking every repository they have ever touched, and both of these
+     ask for exactly one row. */
+  let oldestCommitAt: string | null = null;
+  if (within()) {
+    try {
+      const res = await client.get<{
+        items?: { commit?: { committer?: { date?: string } } }[];
+      }>("/search/commits", {
+        q: `author:${login}`,
+        sort: "committer-date",
+        order: "asc",
+        per_page: 1,
+      });
+      oldestCommitAt = res.data?.items?.[0]?.commit?.committer?.date ?? null;
+    } catch {
+      /* commit search skips forks and anything it never indexed */
+    }
+  }
+  let oldestRepoAt: string | null = null;
+  if (within()) {
+    try {
+      const res = await client.get<{ items?: { created_at?: string }[] }>(
+        "/search/repositories",
+        {
+          q: `user:${login} fork:false`,
+          sort: "created",
+          order: "asc",
+          per_page: 1,
+        },
+      );
+      oldestRepoAt = res.data?.items?.[0]?.created_at ?? null;
+    } catch {
+      /* the account may own nothing searchable */
+    }
+  }
+
   let reposCreated = 0;
   if (within()) {
     try {
@@ -512,13 +603,16 @@ export async function harvest(opts: HarvestOptions): Promise<WrappedStats> {
     }
   }
 
-  const sorted = [...langBytes.entries()].sort((a, b2) => b2[1] - a[1]);
-  const langTotal = sorted.reduce((s, [, v]) => s + v, 0) || 1;
-  const languages: LanguageSlice[] = sorted.slice(0, 8).map(([name, weight]) => ({
+  const sortedLangs = [...langBytes.entries()].sort((a, b2) => b2[1] - a[1]);
+  const langTotal = sortedLangs.reduce((s, [, v]) => s + v, 0) || 1;
+  const languages: LanguageSlice[] = sortedLangs.slice(0, 8).map(([name, weight]) => ({
     name,
     weight,
     share: weight / langTotal,
   }));
+  const coworkers = [...peers.values()]
+    .sort((a, b2) => b2.hits - a.hits || a.login.localeCompare(b2.login))
+    .slice(0, 6);
 
   return {
     year,
@@ -540,6 +634,8 @@ export async function harvest(opts: HarvestOptions): Promise<WrappedStats> {
     starsGiven,
     languages,
     topLanguage: languages[0] ?? null,
+    history: { oldestCommitAt, oldestRepoAt },
+    coworkers,
     hourHistogram: act.hourHistogram,
     weekdayHistogram: act.weekdayHistogram,
     dayHistogram: act.dayHistogram,
@@ -552,6 +648,7 @@ export async function harvest(opts: HarvestOptions): Promise<WrappedStats> {
     firstCommitAt: act.firstCommitAt,
     lastCommitAt: act.lastCommitAt,
     monthHistogram: act.monthHistogram,
+    night: act.night,
     signals: {
       commits,
       activeDays: act.activeDays,

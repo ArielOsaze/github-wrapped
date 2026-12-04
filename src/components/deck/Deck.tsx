@@ -2,7 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import {
+  AnimatePresence,
+  motion,
+  useMotionValue,
+  useReducedMotion,
+  useSpring,
+} from "motion/react";
 import { useT } from "@/components/LocaleProvider";
 import { buildSlides, type Slide } from "./slides";
 import { StoryCard } from "./StoryCard";
@@ -20,10 +26,13 @@ const HOLD: Record<Slide["kind"], number> = {
   language: 6000,
   stack: 7800,
   repo: 6600,
+  home: 6200,
   streak: 7400,
   hours: 7600,
+  night: 6800,
   lines: 6800,
   shipping: 6800,
+  peers: 6600,
   taste: 6400,
   born: 6000,
   age: 6400,
@@ -32,18 +41,21 @@ const HOLD: Record<Slide["kind"], number> = {
 };
 
 /* A beat on film gets less time than a beat being read: the card has already
-   been seen, and a reel that runs past a minute does not get watched. Fourteen
-   of these land at ~37s, which is a story, a Reel and a Short without trimming. */
+   been seen, and a reel that runs past a minute does not get watched. Seventeen
+   of these land at ~45s, which is still a Story-length film. */
 const REEL_MS: Record<Slide["kind"], number> = {
   intro: 3000,
   commits: 2400,
   language: 2400,
   stack: 2800,
   repo: 2400,
+  home: 2400,
   streak: 2800,
   hours: 2800,
+  night: 2600,
   lines: 2400,
   shipping: 2400,
+  peers: 2600,
   taste: 2400,
   born: 2400,
   age: 2600,
@@ -75,7 +87,16 @@ export function Deck({ stats }: { stats: WrappedStats }) {
   }, []);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const track = useRef<Soundtrack | null>(null);
-  const drag = useRef<{ x: number; y: number } | null>(null);
+  /* A story deck is swiped, not scrolled. The touch is tracked as one gesture:
+     it only claims the pointer once the finger is clearly moving sideways, so a
+     tap on a control still behaves like a tap; the card follows the drag so the
+     screen answers the hand; and every way a pointer can end — up, cancel, lost
+     capture, a second finger — hands the clock back. Half of the "the deck
+     stopped reacting" reports on a phone were simply a touch the browser
+     finished without ever telling us about, leaving autoplay paused. */
+  const drag = useRef<{ id: number; x: number; y: number; t: number; taken: boolean } | null>(null);
+  const pull = useMotionValue(0);
+  const pullX = useSpring(pull, { stiffness: 520, damping: 42, mass: 0.5 });
   const last = slides.length - 1;
   const slide = slides[index];
   const hold = HOLD[slide?.kind ?? "intro"];
@@ -86,6 +107,33 @@ export function Deck({ stats }: { stats: WrappedStats }) {
 
   const next = useCallback(() => setIndex((i) => Math.min(i + 1, last)), [last]);
   const prev = useCallback(() => setIndex((i) => Math.max(i - 1, 0)), []);
+
+  /** one place decides whether a finished touch was a swipe, a flick or a tap */
+  const endDrag = useCallback(
+    (e: { pointerId: number; clientX: number; clientY: number }, commit: boolean) => {
+      const d = drag.current;
+      drag.current = null;
+      pull.set(0);
+      setPaused(false);
+      if (!d || d.id !== e.pointerId || !commit || still) return;
+      const dx = e.clientX - d.x;
+      const dy = e.clientY - d.y;
+      const ms = Math.max(1, performance.now() - d.t);
+      const sideways = Math.abs(dx) > Math.abs(dy);
+      // a long drag or a short fast one: phones are flicked, not pushed
+      if (sideways && (Math.abs(dx) > 46 || (Math.abs(dx) / ms > 0.5 && Math.abs(dx) > 20))) {
+        if (dx < 0) next();
+        else prev();
+        return;
+      }
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
+        // tap: left edge rewinds, anywhere else advances
+        if (e.clientX < window.innerWidth * 0.3) prev();
+        else next();
+      }
+    },
+    [pull, next, prev, still],
+  );
 
   /** the beat's own headline is the caption, so the post says what the card says */
   const openShare = useCallback(() => {
@@ -120,7 +168,10 @@ export function Deck({ stats }: { stats: WrappedStats }) {
   useEffect(() => {
     const s = createSoundtrack({ total: slides.length });
     if (!s) return;
-    s.setVolume(0.5);
+    /* the track plays under a story someone is watching, not as a soundtrack on
+       its own. 0.5 put the drums over the room, and every animation cue landed on
+       top of that — the mix read as loud and the effects as unrelated noise */
+    s.setVolume(0.3);
     track.current = s;
     registerTrack(s);
     return () => {
@@ -255,7 +306,7 @@ export function Deck({ stats }: { stats: WrappedStats }) {
     abort.current = handle;
     setSharing(false);
 
-    // pass one: the fourteen cards, rasterised at story resolution one after
+    // pass one: the seventeen cards, rasterised at story resolution one after
     // the other, exactly as the PNG export does it for a single card
     setReel({ phase: "render", step: 0, total });
     const beats: ReelBeat[] = [];
@@ -280,6 +331,9 @@ export function Deck({ stats }: { stats: WrappedStats }) {
     // pass two: the camera, running in real time against the same clock the
     // recorder reads, so the film is as long as it looks
     setReel({ phase: "film", pct: 0 });
+    /* a reel is posted where people are not, so its mix is cut for a phone
+       speaker held at arm's length rather than for the room it was filmed in */
+    if (!muted) track.current?.setVolume(0.42);
     let mark = -1;
     const out = await recordReel({
       beats,
@@ -297,6 +351,7 @@ export function Deck({ stats }: { stats: WrappedStats }) {
     abort.current = null;
     setReel(null);
     setIndex(from);
+    track.current?.setVolume(0.3);
     if (out && typeof out !== "string") saveBlob(out.blob, `github-wrapped-${stats.year}-reel.${out.ext}`);
   };
 
@@ -304,29 +359,42 @@ export function Deck({ stats }: { stats: WrappedStats }) {
     <div
       ref={roomRef}
       className={`fixed inset-0 z-60 flex justify-center bg-[#05050a] ${still ? "deck-freezing" : ""}`}
+      /* the deck never scrolls, so a horizontal drag is always ours. the sheet is
+         the one panel that may need a finger-scroll, and it owns the screen while
+         it is open, so the stage gives the gesture back to it. */
+      style={{ touchAction: sharing ? "auto" : "none" }}
       onPointerDown={(e) => {
-        drag.current = { x: e.clientX, y: e.clientY };
+        if (still) return;
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        if ((e.target as HTMLElement).closest("[data-no-swipe]")) return;
+        drag.current = {
+          id: e.pointerId,
+          x: e.clientX,
+          y: e.clientY,
+          t: performance.now(),
+          taken: false,
+        };
+        setPaused(true);
       }}
-      onPointerUp={(e) => {
-        if (sharing) return;
-        const start = drag.current;
-        drag.current = null;
-        if (!start) return;
-        const dx = e.clientX - start.x;
-        const dy = e.clientY - start.y;
-        if (Math.abs(dx) > 46 && Math.abs(dx) > Math.abs(dy)) {
-          if (dx < 0) next();
-          else prev();
-          return;
+      onPointerMove={(e) => {
+        const d = drag.current;
+        if (!d || d.id !== e.pointerId) return;
+        const dx = e.clientX - d.x;
+        const dy = e.clientY - d.y;
+        if (!d.taken) {
+          // sideways intent only: a wobble on a tap and a vertical attempt stay gestures the card never moves
+          if (Math.abs(dx) < 9 || Math.abs(dx) <= Math.abs(dy)) return;
+          d.taken = true;
+          e.currentTarget.setPointerCapture(e.pointerId);
         }
-        if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
-          // tap: left edge rewinds, anywhere else advances
-          if (e.clientX < window.innerWidth * 0.3) prev();
-          else next();
-        }
+        // damped and bounded, so an over-drag at either end feels heavy rather than broken
+        pull.set(Math.max(-70, Math.min(70, dx * 0.3)));
       }}
-      onPointerDownCapture={() => setPaused(true)}
-      onPointerUpCapture={() => setPaused(false)}
+      onPointerUp={(e) => endDrag(e, true)}
+      onPointerCancel={(e) => endDrag(e, false)}
+      onLostPointerCapture={(e) => {
+        if (drag.current?.taken) endDrag(e, false);
+      }}
     >
       {/* the beat bleeds past the card, like a story that fills the screen */}
       <AnimatePresence>
@@ -368,17 +436,17 @@ export function Deck({ stats }: { stats: WrappedStats }) {
           absolutely positioned bar can grow taller than the padding reserved
           for it and start sitting on top of the card */}
       <div className="relative grid h-full w-full max-w-[min(100%,calc(100dvh*9/16))] grid-rows-[auto_minmax(0,1fr)_auto]">
-        {/* progress */}
-        <div className="safe-top z-30 px-3">
+        {/* progress — the band is marked out of the gesture so a tap on a control
+            is only a tap: it never rewinds the deck behind the finger */}
+        <div className="safe-top z-30 px-3" data-no-swipe="">
           {/* the strip is a scrubber, not just a meter: a beat is one tap away,
-              which is what makes a 14-card story feel handled rather than watched */}
+              which is what makes a 17-card story feel handled rather than watched */}
           <div className="flex items-center gap-1.5">
             {slides.map((s, i) => (
               <button
                 key={s.kind}
                 type="button"
                 onClick={() => setIndex(i)}
-                onPointerUp={(e) => e.stopPropagation()}
                 aria-label={t("deck.progressAria", { current: i + 1, total: slides.length })}
                 aria-current={i === index ? "step" : undefined}
                 className="group flex h-4 flex-1 cursor-pointer items-center"
@@ -404,6 +472,15 @@ export function Deck({ stats }: { stats: WrappedStats }) {
               </button>
             ))}
           </div>
+
+          {/* a truncated harvest still prints a number, and a number read halfway is
+              the one wrong answer a wrap is allowed to give. it sits outside the card
+              so the exported PNG keeps its claim and the viewer keeps the warning. */}
+          {stats.coverage.reposSkipped > 0 ? (
+            <p className="mt-2 rounded-lg bg-black/40 px-2.5 py-1.5 text-[0.68rem] leading-snug text-white/85 ring-1 ring-inset ring-white/15 backdrop-blur-sm">
+              {t("deck.partialRead", { count: stats.coverage.reposSkipped })}
+            </p>
+          ) : null}
 
           <div className="mt-2.5 flex items-center justify-between">
             <button
@@ -456,6 +533,10 @@ export function Deck({ stats }: { stats: WrappedStats }) {
                   key={`${locale}-${index}`}
                   ref={attachCard}
                   className="absolute inset-0 will-change-transform"
+                  /* the card rides the finger while a swipe is live, then springs
+                     home. a deck that only moves after the lift reads dead under a
+                     thumb, which is the other half of what "swipe-nya rusak" means */
+                  style={{ x: pullX }}
                   /* The hand used to defocus through the change. A card is the
                      whole light field, the grain and the type, and blurring it
                      re-rasterised all of that twice per frame — once for the
@@ -489,7 +570,7 @@ export function Deck({ stats }: { stats: WrappedStats }) {
         {/* one balanced bar: the arrow at the left, share dead centre, and the
             download only on the last beat. no floating label above a button —
             the icon and its ring already say what it is for */}
-        <div className="safe-bottom z-30 px-4">
+        <div className="safe-bottom z-30 px-4" data-no-swipe="">
           <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
             <button
               type="button"

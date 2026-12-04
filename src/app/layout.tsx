@@ -25,14 +25,14 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "GitHub Wrapped — your coding year in fourteen cards",
+  title: "GitHub Wrapped — your coding year in seventeen cards",
   description:
     "Sign in with GitHub, pick the public repos you allow, and get a shareable year in review: commits, languages, streaks, the hour you ship, and what kind of engineer it adds up to.",
   metadataBase: new URL("https://github-wrap.vercel.app"),
   openGraph: {
-    title: "GitHub Wrapped — your coding year in fourteen cards",
+    title: "GitHub Wrapped — your coding year in seventeen cards",
     description:
-      "Your GitHub year in review, as a story of fourteen cards. Public repos only, read-only, shareable.",
+      "Your GitHub year in review, as a story of seventeen cards. Type a username: public repos only, no login, shareable.",
     type: "website",
     locale: "en_US",
   },

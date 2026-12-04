@@ -114,9 +114,6 @@ export function Aurora({
             <span className="au-band au-band-bottom" />
           </>
         ) : null}
-        <span className="au-beam" />
-        <span className="au-ray" />
-        <span className="au-ray au-ray-2" />
       </div>
     </div>
   );
@@ -143,7 +140,16 @@ export function Land({
       transition={
         reduce
           ? { duration: 0 }
-          : { type: "spring", stiffness: 230, damping: 17, mass: 0.9, delay, onComplete: () => cue("pop") }
+          : {
+              type: "spring",
+              stiffness: 230,
+              damping: 17,
+              mass: 0.9,
+              delay,
+              // a word arriving is a tick, not a kick: several of these land on
+              // one card, and a low thud each time turned the copy into drums
+              onComplete: () => cue("tick", 3),
+            }
       }
     >
       {children}
@@ -211,7 +217,10 @@ export function Shockwave({ color = "#fff", size = 340, delay = 0.12 }: { color?
 /* ------------------------------------------------------------------ glare */
 
 /**
- * A single sheen wipes across the card when the beat starts.
+ * A single sheen wipes across the card when the beat starts. It is the only
+ * streak a beat gets: the repeating beam and rays that used to ride underneath
+ * it kept moving while the number was still being read, and a card that shimmers
+ * for its whole six seconds looks like an ad, not a print.
  *
  * The strip is wider with a longer ramp instead of a blur: the blur had to be
  * recomputed on every frame of the wipe, and a gradient that fades through
@@ -225,11 +234,11 @@ export function Glare({ delay = 0.16 }: { delay?: number }) {
       className="pointer-events-none absolute -inset-y-[14%] -left-3/5 w-2/5 rotate-12 will-change-transform"
       style={{
         background:
-          "linear-gradient(90deg, transparent 0%, rgb(255 255 255 / 0.08) 26%, rgb(255 255 255 / 0.34) 50%, rgb(255 255 255 / 0.08) 74%, transparent 100%)",
+          "linear-gradient(90deg, transparent 0%, rgb(255 255 255 / 0.06) 26%, rgb(255 255 255 / 0.24) 50%, rgb(255 255 255 / 0.06) 74%, transparent 100%)",
       }}
       initial={{ x: "-40%", opacity: 0 }}
       animate={{ x: "260%", opacity: [0, 1, 0] }}
-      transition={{ duration: 1.25, delay, ease: [0.42, 0, 0.2, 1] }}
+      transition={{ duration: 1.4, delay, ease: [0.36, 0, 0.16, 1] }}
       aria-hidden="true"
     />
   );
@@ -709,15 +718,18 @@ export function Arc({
           }}
         />
         {!reduce && (
+          /* the gauge's own frame starts at three o'clock and the svg is rotated
+             -90 by the class above, so the angle is read here without any
+             pre-rotation: a CSS transform on this circle would not orbit the
+             centre in Chrome, and html-to-image would rasterise it wrong too */
           <motion.circle
-            cx={c}
-            cy={c - r}
             r={stroke / 2 - 1.5}
             fill="#fff"
+            cx={c + r * Math.cos((shown / 100) * Math.PI * 2)}
+            cy={c + r * Math.sin((shown / 100) * Math.PI * 2)}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.4, delay: delay + 0.9 }}
-            style={{ transformOrigin: `${c}px ${c}px`, rotate: `${(shown / 100) * 360}deg` }}
           />
         )}
       </svg>

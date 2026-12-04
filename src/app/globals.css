@@ -748,92 +748,12 @@
   }
 }
 
-/* one wide beam sweeping across the card every few seconds */
-.au-beam {
-  position: absolute;
-  /* the sweep is rotated 14deg inside a painted-clip stage, so it only has to be
-     tall enough to cover the card plus that tilt: 100% + sin(14deg) of the width.
-     The old 190% box was almost three cards tall and the extra half of it was
-     clipped away, but a promoted layer still reserves texture for it. */
-  top: -16%;
-  left: -34%;
-  display: block;
-  width: 54%;
-  height: 134%;
-  transform: rotate(14deg);
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgb(255 255 255 / 0.05) 22%,
-    rgb(255 255 255 / 0.19) 50%,
-    rgb(255 255 255 / 0.05) 78%,
-    transparent 100%
-  );
-  will-change: transform;
-  animation: au-beam 9s cubic-bezier(0.45, 0, 0.2, 1) infinite;
-}
-
-@keyframes au-beam {
-  0% {
-    transform: translate3d(-40%, 0, 0) rotate(14deg);
-    opacity: 0;
-  }
-  16% {
-    opacity: 1;
-  }
-  52% {
-    transform: translate3d(320%, 0, 0) rotate(14deg);
-    opacity: 0;
-  }
-  100% {
-    transform: translate3d(320%, 0, 0) rotate(14deg);
-    opacity: 0;
-  }
-}
-
-/* hard-edged light rays crossing the card: the field reads as lit, not filled.
-   The sides used to be softened with a blur, which cost a re-raster per frame.
-   A mask does the same job once, at raster time, and the ray keeps its edge. */
-.au-ray {
-  position: absolute;
-  top: -14%;
-  left: 14%;
-  width: 26%;
-  height: 136%;
-  background: linear-gradient(to bottom, rgb(255 255 255 / 0.32), rgb(255 255 255 / 0.1) 42%, transparent 72%);
-  -webkit-mask: linear-gradient(90deg, transparent, #000 32%, #000 68%, transparent);
-  mask: linear-gradient(90deg, transparent, #000 32%, #000 68%, transparent);
-  will-change: transform, opacity;
-  animation: ray-breathe 11s ease-in-out infinite alternate;
-}
-
-.au-ray-2 {
-  left: 56%;
-  width: 19%;
-  animation: ray-breathe-b 15s ease-in-out infinite alternate;
-}
-
-@keyframes ray-breathe {
-  from {
-    transform: rotate(-17deg) translate3d(-8%, 0, 0) scaleY(0.92);
-    opacity: calc(0.2 * var(--au-i, 1));
-  }
-  to {
-    transform: rotate(-11deg) translate3d(14%, 2%, 0) scaleY(1.06);
-    opacity: calc(0.62 * var(--au-i, 1));
-  }
-}
-
-@keyframes ray-breathe-b {
-  from {
-    transform: rotate(11deg) translate3d(10%, 0, 0) scaleY(1.04);
-    opacity: calc(0.14 * var(--au-i, 1));
-  }
-  to {
-    transform: rotate(5deg) translate3d(-12%, -2%, 0) scaleY(0.94);
-    opacity: calc(0.5 * var(--au-i, 1));
-  }
-}
+/* The periodic streaks used to live here: a beam crossing the card every nine
+   seconds and two rays breathing on top of the type. They were the shimmer the
+   deck is criticised for — a card is read for six seconds, so the light moved
+   twice while the number was still being taken in, and the type lost contrast
+   under it. A beat now gets one arrival wipe (the Glare layer) and the colour
+   fields below, which carry the mood without flickering over the words. */
 
 /* the beat spills past the card: two tinted fields breathing behind it.
    This one covers the whole viewport, so a blur here was a full-screen re-raster

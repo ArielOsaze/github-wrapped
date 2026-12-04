@@ -98,6 +98,27 @@ export class GhClient {
   }
 }
 
+/**
+ * A handle as a person actually types it. "@arielosaze", "ArielOsaze",
+ * "https://github.com/ArielOsaze" and "github.com/arielosaze?tab=repositories"
+ * are the same account, and the profile link is what people copy from GitHub.
+ * GitHub caps a login at 39 characters and allows an alnum edge only.
+ */
+export function parseHandle(input: string): string | null {
+  let s = input.trim();
+  if (!s) return null;
+  if (/^(?:https?:\/\/)?(?:www\.)?github\.com\//i.test(s)) {
+    const href = /^github\.com\//i.test(s) ? `https://${s}` : s;
+    try {
+      s = new URL(href).pathname.split("/").filter(Boolean)[0] ?? "";
+    } catch {
+      return null;
+    }
+  }
+  s = s.replace(/^@/, "").replace(/[/?#].*$/, "");
+  return /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38}[A-Za-z0-9])?$/.test(s) ? s : null;
+}
+
 export function progress(
   patch: Partial<HarvestProgress> & { phase: HarvestProgress["phase"] },
 ): HarvestProgress {

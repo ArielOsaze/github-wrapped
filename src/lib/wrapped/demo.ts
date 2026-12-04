@@ -130,6 +130,19 @@ export function demoStats(year = 2026): WrappedStats {
     starsGiven,
     languages,
     topLanguage: languages[0],
+    /* six years of public history behind a demo year, so the experience beat has
+       something to say and the tick strip has something to count */
+    history: {
+      oldestCommitAt: new Date(year - 6, 4, 21, 20, 12).toISOString(),
+      oldestRepoAt: new Date(year - 6, 5, 2, 9, 40).toISOString(),
+    },
+    coworkers: [
+      { login: "ramadhandp", hits: 14, via: "review" },
+      { login: "nadasepty", hits: 9, via: "pr" },
+      { login: "bufdep", hits: 6, via: "repo" },
+      { login: "tituspras", hits: 4, via: "issue" },
+      { login: "kalpanov", hits: 2, via: "pr" },
+    ],
     hourHistogram: act.hourHistogram,
     weekdayHistogram: act.weekdayHistogram,
     dayHistogram: act.dayHistogram,
@@ -142,6 +155,7 @@ export function demoStats(year = 2026): WrappedStats {
     firstCommitAt: act.firstCommitAt,
     lastCommitAt: act.lastCommitAt,
     monthHistogram: act.monthHistogram,
+    night: act.night,
     signals: {
       commits,
       activeDays: act.activeDays,

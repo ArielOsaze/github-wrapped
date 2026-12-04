@@ -18,25 +18,26 @@ export const dict = {
       cards: "Example cards",
       privacy: "Privacy",
       faq: "Questions",
-      signIn: "Sign in with GitHub",
-      signedIn: "Continue as {login}",
+      langAria: "Language",
       cta: "See my year",
-      signOut: "Sign out",
     },
 
     hero: {
       line1: "Press play",
       line2: "on your commit graph",
-      sub: "GitHub Wrapped turns a year of public repositories into a deck of cards you actually want to share. Commits, languages, streaks, the hour you ship, and one verdict.",
+      sub: "GitHub Wrapped turns a year of public repositories into a deck of cards you actually want to share. Commits, languages, streaks, the hour you ship, who worked beside you, and one verdict.",
       primary: "See my coding year",
       secondary: "Watch an example first",
-      note: "You pick the account, we only read what is already public.",
+      note: "Give a username, and only what is already public gets read. No login, no token, nothing kept.",
     },
 
     picker: {
-      kicker: "Pick a year",
-      title: "It runs one year at a time",
-      sub: "Pick the window before authorising so the counters line up with the year you mean.",
+      kicker: "Who and when",
+      title: "One handle, one year",
+      sub: "Type the username or paste the profile link. Whichever account you name is the one that gets read.",
+      handleLabel: "GitHub username",
+      handlePh: "e.g. aryawp, or github.com/aryawp",
+      handleBad: "That is not a GitHub username or a profile link.",
       label: "Year",
       confirm: "Build my year",
       demo: "Watch an example first",
@@ -44,6 +45,7 @@ export const dict = {
       live: "running now",
       done: "closed",
       note: "GitHub only keeps commit history reachable from a default branch. Work still sitting unmerged on a side branch is not counted, and the app says so instead of inflating the number.",
+      limit: "Anonymous reads are capped at sixty API calls an hour, so a large account can ask for a retry. That is GitHub being strict, not the year running out.",
     },
 
     faq: {
@@ -51,15 +53,19 @@ export const dict = {
       title: "Fair ones, answered straight",
       items: [
         {
-          q: "Why does it need me to sign in at all?",
-          a: "GitHub limits unauthenticated requests to sixty per hour, which is not even close to enough to read a year of repositories. A token raises that ceiling and lets us count your commits per repo instead of estimating.",
+          q: "Why did the login go away?",
+          a: "A year of public repositories is public data, and GitHub answers questions about it without a token. Removing the sign-in also removes the thing worth stealing: this app now never holds a credential for your account.",
         },
         {
           q: "Can it see my private repositories?",
-          a: "No. The app requests no repository scope, so the token it receives cannot read private data even if it tried. Every path the server can call is on a fixed allowlist.",
+          a: "It could not even if it wanted to. There is no token in the request, so private data is unreachable rather than merely off limits. Every path the server may call sits on a fixed allowlist.",
         },
         {
-          q: "Where did my number go, mine looks low?",
+          q: "It worked a minute ago and now it fails.",
+          a: "Every visitor shares one pool of sixty unauthenticated requests an hour from this server, and a big account burns through a lot of it. Wait for the window to reset, or try a narrower year.",
+        },
+        {
+          q: "Why does my number look low?",
           a: "Commits are counted per repository against the default branch and filtered to your author identity. Squashed merges, rebases and commits authored under a different email will read as someone else.",
         },
         {
@@ -67,19 +73,15 @@ export const dict = {
           a: "Generated in the browser by the Web Audio API from a short original pattern. There is no audio file to license, so nothing here can get your Story muted.",
         },
         {
-          q: "Will it work again next year?",
-          a: "Yes, the year is a parameter. Nothing about the data model is specific to 2026.",
-        },
-        {
           q: "Can I take the images with me?",
-          a: "Any card exports to PNG at story resolution from your own browser session. The handle and year are drawn onto the card, so it stays attributed if it travels.",
+          a: "Any card exports to PNG at story resolution from your own browser session, and the whole deck can be filmed into one vertical video. The handle and year are drawn onto the card, so it stays attributed if it travels.",
         },
       ],
     },
 
     gallery: {
       kicker: "Example cards",
-      title: "Three of the fourteen cards, rendered from real numbers",
+      title: "Three of the seventeen cards, rendered from real numbers",
     },
 
     final: {
@@ -102,8 +104,8 @@ export const dict = {
     loading: {
       title: "Reading your year",
       phases: {
-        identity: "Checking who you are",
-        repos: "Collecting your repositories",
+        identity: "Finding the account",
+        repos: "Collecting the repositories",
         commits: "Counting commits per repo",
         detail: "Pulling timestamps and lines",
         social: "Stars, pull requests, reviews",
@@ -122,6 +124,7 @@ export const dict = {
 
     deck: {
       progressAria: "Card {current} of {total}",
+      partialRead: "{count} repos left unread — GitHub ran out of requests, so this year is shorter than it was",
       nextAria: "Next card",
       prevAria: "Previous card",
       closeAria: "Close the deck",
@@ -169,6 +172,15 @@ export const dict = {
         board: "Where the year actually went",
         noLang: "no language set",
       },
+      home: {
+        line: "You had a second address",
+        first: "home base",
+        second: "second home",
+        sub: "{pct}% of the year went through this door.",
+        detail: "{n} commits, second only to {first}.",
+        noDesc: "No description. You already knew what it was for.",
+        lang: "Written mostly in {lang}.",
+      },
       streak: {
         unit: "days in a row",
         month: "Busiest stretch: {month}",
@@ -188,13 +200,27 @@ export const dict = {
         week: "Rhythm by weekday",
       },
       lines: {
-        line: "{add} added",
-        second: "{del} deleted",
-        sub: "Net {net} lines across your busiest repositories.",
+        line: "Both hands, counted",
+        net: "net {n}",
+        sub: "Net {net} lines, across the repositories you pushed to.",
         unknown: "Diff volume is not available for your public repositories this year.",
-        cleaner: "You deleted more than you wrote. That is maintenance, not regression.",
-        ratioAdd: "lines added",
-        ratioDel: "lines deleted",
+        cleaner: "You deleted more than you wrote. That is a codebase getting lighter, not a year wasted.",
+        equal: "You wrote and removed almost the same amount. That is rewriting, not resting.",
+        ratioAdd: "lines in",
+        ratioDel: "lines out",
+      },
+      night: {
+        line: "{pct}% of your commits landed after 23:00",
+        soft: "You mostly slept. {pct}% of the year came after 23:00.",
+        arc: "after 23:00",
+        late: "The latest one you can prove is at {hour}.",
+        chipDeep: "past midnight",
+        chipNights: "nights used",
+        chipRun: "in a row",
+        run: "The longest stretch was {run} nights running, from {date}.",
+        solo: "Not one of those nights followed another.",
+        note: "Counted from the commits whose timestamp GitHub still serves.",
+        ticks: ["22:00", "05:00"],
       },
       shipping: {
         unit: "pull requests",
@@ -205,6 +231,15 @@ export const dict = {
         chipMerged: "merged",
         chipIssues: "issues opened",
         chipReviews: "reviews given",
+      },
+      peers: {
+        line: "Your year had witnesses",
+        sub: "{n} people show up beside your name in the activity feed.",
+        viaPr: "same pull request",
+        viaIssue: "same issue",
+        viaReview: "reviewed your code",
+        viaRepo: "pushed to your repo",
+        note: "GitHub keeps roughly ninety days of events, so this is a window rather than the whole year.",
       },
       taste: {
         line: "You handed out",
@@ -226,9 +261,13 @@ export const dict = {
         unit: "years",
         line: "Your coding age",
         stage: "The same age as {stage}.",
-        sinceAccount: "You joined GitHub in {label}.",
-        sincePush: "Your oldest recorded push is from {label}.",
-        ticks: "{n} days, counted to the last day of {year}",
+        sinceCommit: "Measured from your oldest public commit: {label}.",
+        sinceRepo: "No commit older is public, so this starts at your first repository: {label}.",
+        sinceAccount: "Nothing older is public, so this one starts at your signup: {label}.",
+        ticksCommit: "Not the account's age — {n} days of commit history that really exists.",
+        ticksRepo: "{n} days since your oldest public repository existed.",
+        ticksAccount: "{n} days since the account opened, and no work older than that is public.",
+        until: "counted to the last day of {year}",
         stages: {
           baby: "a newborn",
           toddler: "a toddler",
@@ -278,10 +317,10 @@ export const dict = {
             "Status has no web composer, so the card is saved: add it from Updates in WhatsApp.",
           composer: "The composer opens with your caption typed, and the card is saved for attaching.",
         },
-        reel: "Save all 14 cards as a video",
+        reel: "Save all 17 cards as a video",
         reelUnsupported: "This browser has no video recorder, so the card exports as a PNG.",
         note: "A post that takes an image you never uploaded gets the card saved first. The sheet says which.",
-        captionTail: "My GitHub year in fourteen cards, by GitHub Wrapped.",
+        captionTail: "My GitHub year in seventeen cards, by GitHub Wrapped.",
         targets: {
           whatsapp: "WhatsApp",
           instagram: "Instagram",
@@ -299,21 +338,20 @@ export const dict = {
         cancel: "Cancel",
       },
       summary: {
-        eyebrow: "The card",
+        eyebrow: "The year, closed",
         title: "{name}, {year}",
-        sub: "Saved as one image, handle included.",
         download: "Save card",
         copying: "Rendering",
         share: "Share",
         copied: "Link copied",
         copyLink: "Copy link",
         caption: "Made with GitHub Wrapped",
-        statCommits: "commits",
+        headline: "commits, across {days} days you showed up",
+        shape: "The shape of the year",
+        closing: "From the first commit to the last, you were {persona}.",
         statRepos: "repos",
         statDays: "active days",
         statStreak: "day streak",
-        statLang: "top language",
-        statPersona: "archetype",
       },
     },
 
@@ -361,15 +399,13 @@ export const dict = {
     },
 
     errors: {
-      notConnected: "Connect your GitHub account to build your year.",
-      rateLimit: "GitHub throttled this run. Wait a few minutes and try again.",
-      empty: "No public commit activity found for {year}. Try another year.",
+      noUser: "Type the GitHub username you want wrapped.",
+      notFound: "GitHub has no user called {login}.",
+      rateLimit: "GitHub throttled this run. Anonymous reads get sixty requests an hour, so wait a few minutes and try again.",
+      empty: "No public commit activity found for {login} in {year}. Try another year.",
       network: "The request did not finish. Check your connection.",
-      unknown: "Something went wrong while reading your year.",
-      authFailed: "GitHub cancelled or rejected that sign-in. Nothing was stored.",
-      authCancelled: "You closed the permission screen before it finished.",
+      unknown: "Something went wrong while reading that year.",
       tryDemo: "Watch the example instead",
-      connect: "Connect GitHub",
     },
 
     units: {
@@ -388,25 +424,26 @@ export const dict = {
       cards: "Contoh kartu",
       privacy: "Privasi",
       faq: "Pertanyaan",
-      signIn: "Masuk lewat GitHub",
-      signedIn: "Lanjut sebagai {login}",
+      langAria: "Bahasa",
       cta: "Lihat tahunku",
-      signOut: "Keluar",
     },
 
     hero: {
       line1: "Kilas balik",
       line2: "setahun commit kamu",
-      sub: "Setahun repo publik kamu, dirangkum jadi setumpuk kartu yang siap dibagikan. Ada commit, bahasa, streak, jam kamu paling produktif, dan satu kesimpulan.",
+      sub: "Setahun repo publik kamu, dirangkum jadi tumpukan kartu yang enak dibagikan. Ada commit, bahasa, streak, jam kamu paling produktif, siapa saja yang kerja bareng kamu, dan satu kesimpulan.",
       primary: "Lihat tahunku",
       secondary: "Lihat contoh dulu",
-      note: "Kamu yang kasih akses, kami cuma membaca yang sudah publik.",
+      note: "Cukup tulis username. Yang dibaca cuma yang sudah publik: tanpa login, tanpa token, tanpa apa pun yang kami simpan.",
     },
 
     picker: {
-      kicker: "Pilih tahunnya",
-      title: "Kilas baliknya jalan per tahun",
-      sub: "Tentukan tahunnya sebelum memberi izin, biar angkanya cocok dengan tahun yang kamu maksud.",
+      kicker: "Siapa dan kapannya",
+      title: "Satu username, satu tahun",
+      sub: "Tulis username-nya atau tempel tautan profilnya. Akun yang kamu sebut itu yang kami baca.",
+      handleLabel: "Username GitHub",
+      handlePh: "misal aryawp, atau github.com/aryawp",
+      handleBad: "Itu bukan username atau tautan profil GitHub.",
       label: "Tahun",
       confirm: "Bikin kilas balikku",
       demo: "Lihat contohnya dulu",
@@ -414,6 +451,7 @@ export const dict = {
       live: "masih jalan",
       done: "sudah tutup",
       note: "GitHub hanya menyimpan riwayat commit yang terjangkau dari default branch. Kerja yang masih menumpuk di branch lain tidak dihitung, dan angkanya tidak dibesar-besarkan.",
+      limit: "Baca tanpa login dibatasi enam puluh panggilan API per jam, jadi akun besar bisa minta ulangan. Itu GitHub yang pelit, bukan tahunmu yang habis.",
     },
 
     faq: {
@@ -421,12 +459,16 @@ export const dict = {
       title: "Yang sering ditanya",
       items: [
         {
-          q: "Kenapa harus login segala?",
-          a: "GitHub membatasi permintaan tanpa login sampai enam puluh per jam, jauh dari cukup untuk membaca setahun repository. Dengan token, batasnya naik dan commit bisa dihitung per repo, bukan ditaksir.",
+          q: "Kenapa jadi tidak perlu login?",
+          a: "Setahun repo publik itu datanya publik, dan GitHub memang menjawab pertanyaan tentang itu tanpa token. Menghapus login juga menghapus bagian yang paling berbahaya: aplikasi ini tidak lagi menyimpan kredensial apa pun milikmu.",
         },
         {
           q: "Bisa lihat repo privat saya?",
-          a: "Tidak. Aplikasi ini tidak meminta scope repository, jadi token yang diterima memang tidak bisa membaca data privat. Server juga hanya boleh memanggil jalur yang sudah didaftar.",
+          a: "Tidak bisa, dan bukan karena tidak mau. Tanpa token, data privat memang tidak terjangkau. Server-nya pun hanya boleh memanggil jalur yang sudah didaftarkan.",
+        },
+        {
+          q: "Tadi jalan, sekarang gagal.",
+          a: "Enam puluh permintaan per jam itu dibagi ke semua orang yang lewat server yang sama, dan akun besar menghabiskannya dengan cepat. Tunggu batasnya berputar, atau persempit tahunnya.",
         },
         {
           q: "Kok angka saya kecil?",
@@ -442,14 +484,14 @@ export const dict = {
         },
         {
           q: "Gambar kartunya boleh dibawa?",
-          a: "Semua kartu bisa diekspor ke PNG resolusi Story langsung dari browser kamu. Username dan tahun ikut tercetak di kartunya, jadi kreditnya tetap menempel kalau kartunya berkeliling.",
+          a: "Semua kartu bisa diekspor ke PNG resolusi Story langsung dari browser kamu, dan seluruh rangkaiannya bisa direkam jadi satu video vertikal. Username dan tahun ikut tercetak, jadi kreditnya tetap menempel kalau kartunya berkeliling.",
         },
       ],
     },
 
     gallery: {
       kicker: "Contoh kartu",
-      title: "Tiga dari empat belas kartunya, semuanya dari angka asli",
+      title: "Tiga dari tujuh belas kartunya, semuanya dari angka asli",
     },
 
     final: {
@@ -472,7 +514,7 @@ export const dict = {
     loading: {
       title: "Membaca tahun kamu",
       phases: {
-        identity: "Mengenali akunmu",
+        identity: "Mengenali akunnya",
         repos: "Mengumpulkan repository",
         commits: "Menghitung commit per repo",
         detail: "Mengambil jam dan diff",
@@ -492,6 +534,7 @@ export const dict = {
 
     deck: {
       progressAria: "Kartu {current} dari {total}",
+      partialRead: "{count} repo belum sempat dibaca — jatah permintaan GitHub habis, jadi tahun ini terlihat lebih singkat",
       nextAria: "Kartu berikutnya",
       prevAria: "Kartu sebelumnya",
       closeAria: "Tutup kilas balik",
@@ -539,6 +582,15 @@ export const dict = {
         board: "Ke mana tahun kamu pergi",
         noLang: "belum ada bahasa",
       },
+      home: {
+        line: "Kamu punya alamat kedua",
+        first: "markas",
+        second: "rumah kedua",
+        sub: "{pct}% tahun kamu lewat pintu ini.",
+        detail: "{n} commit, cuma kalah dari {first} di markas.",
+        noDesc: "Tanpa deskripsi. Kamu sendiri yang tahu ini buat apa.",
+        lang: "Hampir seluruhnya {lang}.",
+      },
       streak: {
         unit: "hari beruntun",
         month: "Bulan paling ramai: {month}",
@@ -558,13 +610,28 @@ export const dict = {
         week: "Irama per hari",
       },
       lines: {
-        line: "{add} ditambah",
-        second: "{del} dihapus",
-        sub: "Selisih {net} baris, dari repo paling sibukmu.",
+        line: "Dua tangan kamu",
+        net: "selisih {n}",
+        sub: "Selisih {net} baris, dari repo yang benar-benar kamu kerjakan.",
         unknown: "Diff tidak tersedia untuk repo publikmu tahun ini.",
-        cleaner: "Kamu lebih banyak menghapus daripada menulis. Itu beres-beres, bukan mundur.",
+        cleaner: "Kamu menghapus lebih banyak daripada menulis. Itu codebase yang jadi lebih ringan, bukan tahun yang terbuang.",
+        equal: "Yang ditulis dan yang dihapus hampir sama banyak. Itu menulis ulang, bukan berhenti.",
         ratioAdd: "baris masuk",
         ratioDel: "baris keluar",
+      },
+
+      night: {
+        line: "{pct}% commit kamu keluar setelah jam 11 malam",
+        soft: "Kamu masih manusia normal: {pct}% dari tahunnya keluar setelah jam 11 malam.",
+        arc: "setelah 23.00",
+        late: "Jam paling malam yang masih kebaca: {hour}.",
+        chipDeep: "lewat tengah malam",
+        chipNights: "malam terpakai",
+        chipRun: "beruntun",
+        run: "Rentang terpanjangnya {run} malam berturut-turut, mulai {date}.",
+        solo: "Tidak ada dua malam yang berurutan di antaranya.",
+        note: "Dihitung dari commit yang timestamp-nya masih dikirim GitHub.",
+        ticks: ["22.00", "05.00"],
       },
       shipping: {
         unit: "pull request",
@@ -575,6 +642,15 @@ export const dict = {
         chipMerged: "ke-merge",
         chipIssues: "issue dibuat",
         chipReviews: "review selesai",
+      },
+      peers: {
+        line: "Setahun kamu punya saksi",
+        sub: "{n} orang muncul di samping nama kamu di feed aktivitas.",
+        viaPr: "satu pull request",
+        viaIssue: "satu issue",
+        viaReview: "mereview kode kamu",
+        viaRepo: "push ke repo kamu",
+        note: "GitHub cuma menyimpan sekitar sembilan puluh hari aktivitas, jadi ini potongan, bukan setahun penuh.",
       },
       taste: {
         line: "Kamu kasih",
@@ -594,11 +670,15 @@ export const dict = {
       },
       age: {
         unit: "tahun",
-        line: "Usia coding kamu",
+        line: "Umur ngoding kamu",
         stage: "Setara umur {stage}.",
-        sinceAccount: "Kamu gabung GitHub pada {label}.",
-        sincePush: "Push tertua yang tercatat dari {label}.",
-        ticks: "{n} hari, dihitung sampai akhir tahun {year}",
+        sinceCommit: "Diukur dari commit publik tertuamu: {label}.",
+        sinceRepo: "Tidak ada commit yang lebih tua dan publik, jadi mulai dari repo pertama: {label}.",
+        sinceAccount: "Tidak ada yang lebih tua dan publik, jadi hitungan ini pakai tanggal kamu daftar: {label}.",
+        ticksCommit: "Bukan umur akun: {n} hari riwayat commit yang benar-benar ada.",
+        ticksRepo: "{n} hari sejak repo publik tertuamu ada.",
+        ticksAccount: "{n} hari sejak akun ini dibuka, dan tidak ada kerja publik yang lebih tua.",
+        until: "dihitung sampai akhir tahun {year}",
         stages: {
           baby: "bayi",
           toddler: "anak balita",
@@ -648,10 +728,10 @@ export const dict = {
             "Status tidak punya composer web, jadi kartunya kami simpan. Tinggal tambah dari tab Pembaruan.",
           composer: "Composer-nya terbuka dengan caption sudah terisi, dan kartunya ikut disimpan buat dilampirkan.",
         },
-        reel: "Simpan 14 kartunya jadi video",
+        reel: "Simpan 17 kartunya jadi video",
         reelUnsupported: "Browser ini tidak punya perekam video, jadi kartunya keluar sebagai PNG saja.",
         note: "Ada jaringan yang tidak mau menerima gambar langsung dari halaman. Untuk yang begitu, kartunya kami simpan lebih dulu.",
-        captionTail: "Setahun ngoding di GitHub, jadi 14 kartu. Oleh GitHub Wrapped.",
+        captionTail: "Setahun ngoding di GitHub, jadi 17 kartu. Oleh GitHub Wrapped.",
         targets: {
           whatsapp: "WhatsApp",
           instagram: "Instagram",
@@ -669,21 +749,20 @@ export const dict = {
         cancel: "Batal",
       },
       summary: {
-        eyebrow: "Simpan kartunya",
+        eyebrow: "Tutup tahun",
         title: "{name}, {year}",
-        sub: "Satu gambar, lengkap dengan username dan tahunnya.",
         download: "Simpan kartu",
         copying: "Merender",
         share: "Bagikan",
         copied: "Tautan disalin",
         copyLink: "Salin tautan",
         caption: "Dibuat dengan GitHub Wrapped",
-        statCommits: "commit",
+        headline: "commit, dari {days} hari kamu benar-benar muncul",
+        shape: "Bentuk tahunmu",
+        closing: "Dari commit pertama sampai terakhir, kamu {persona}.",
         statRepos: "repo",
         statDays: "hari aktif",
         statStreak: "hari beruntun",
-        statLang: "bahasa utama",
-        statPersona: "tipe kamu",
       },
     },
 
@@ -731,15 +810,13 @@ export const dict = {
     },
 
     errors: {
-      notConnected: "Sambungkan akun GitHub dulu untuk membuat kilas baliknya.",
-      rateLimit: "GitHub menahan permintaan ini. Tunggu beberapa menit lalu coba lagi.",
-      empty: "Tidak ada aktivitas commit publik untuk {year}. Coba tahun lain.",
+      noUser: "Tulis dulu username GitHub yang mau dikilas balik.",
+      notFound: "GitHub tidak punya user bernama {login}.",
+      rateLimit: "GitHub menahan permintaan ini. Baca tanpa login cuma dapat enam puluh permintaan per jam, jadi tunggu beberapa menit lalu coba lagi.",
+      empty: "Tidak ada aktivitas commit publik dari {login} di {year}. Coba tahun lain.",
       network: "Permintaannya tidak selesai. Cek koneksi kamu.",
-      unknown: "Ada yang gagal waktu membaca tahun kamu.",
-      authFailed: "GitHub membatalkan atau menolak masuk tadi. Tidak ada yang tersimpan.",
-      authCancelled: "Layar izinnya ditutup sebelum selesai.",
+      unknown: "Ada yang gagal waktu membaca tahun itu.",
       tryDemo: "Lihat contohnya saja",
-      connect: "Sambungkan GitHub",
     },
 
     units: {
@@ -817,11 +894,11 @@ export function nf(locale: Locale): Intl.NumberFormat {
 const CARD_WORDS: Record<Locale, string[]> = {
   en: [
     "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
-    "ten", "eleven", "twelve", "thirteen", "fourteen",
+    "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen",
   ],
   id: [
     "satu", "dua", "tiga", "empat", "lima", "enam", "tujuh", "delapan", "sembilan",
-    "sepuluh", "sebelas", "dua belas", "tiga belas", "empat belas",
+    "sepuluh", "sebelas", "dua belas", "tiga belas", "empat belas", "lima belas", "enam belas", "tujuh belas",
   ],
 };
 

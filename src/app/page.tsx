@@ -1,7 +1,6 @@
 import { LocaleProvider } from "@/components/LocaleProvider";
 import { Nav } from "@/components/Nav";
 import { Landing, SiteFooter } from "@/components/Landing";
-import { AuthNotice } from "@/components/AuthNotice";
 import { FALLBACK_YEARS } from "@/lib/years";
 
 export default function Home() {
@@ -14,7 +13,6 @@ export default function Home() {
         <Landing years={years} />
       </main>
       <SiteFooter />
-      <AuthNotice />
     </LocaleProvider>
   );
 }

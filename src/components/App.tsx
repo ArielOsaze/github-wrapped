@@ -6,7 +6,7 @@ import { useT } from "@/components/LocaleProvider";
 import { nearestWrapYear } from "@/lib/years";
 import { Loader } from "@/components/Loader";
 import { Deck } from "@/components/deck/Deck";
-import { GhClient } from "@/lib/wrapped/api";
+import { GhClient, parseHandle } from "@/lib/wrapped/api";
 import { harvest } from "@/lib/wrapped/harvest";
 import { demoStats } from "@/lib/wrapped/demo";
 import { errorKey } from "@/lib/wrapped/fail";
@@ -14,16 +14,35 @@ import type { HarvestProgress, WrappedStats } from "@/lib/wrapped/types";
 
 type Phase =
   | { s: "loading"; year: number }
-  | { s: "connect"; year: number }
+  | { s: "ask"; year: number }
   | { s: "ready"; stats: WrappedStats }
-  | { s: "error"; key: string; year: number };
+  | { s: "error"; key: string; year: number; login: string | null };
+
+/**
+ * The deck reads its whole state out of the query, so a navigation has to be
+ * heard. `popstate` covers back and forward; same-route pushes do not fire it,
+ * which left a typed username sitting on the ask screen with the URL already
+ * changed behind it.
+ */
+const NAV_EVENT = "gw:location";
 
 const subscribeLocation = (onStoreChange: () => void) => {
-  window.addEventListener("popstate", onStoreChange);
-  return () => window.removeEventListener("popstate", onStoreChange);
+  const notify = () => onStoreChange();
+  window.addEventListener("popstate", notify);
+  window.addEventListener(NAV_EVENT, notify);
+  return () => {
+    window.removeEventListener("popstate", notify);
+    window.removeEventListener(NAV_EVENT, notify);
+  };
 };
 const readLocation = () => window.location.search;
 const readNothing = () => "";
+
+/** move the deck to a new query without waiting for a route change */
+function goToWrap(query: string) {
+  window.history.pushState(null, "", `/wrap?${query}`);
+  window.dispatchEvent(new Event(NAV_EVENT));
+}
 
 export function App() {
   const { t, L } = useT();
@@ -34,12 +53,17 @@ export function App() {
   const p = new URLSearchParams(search);
   const year = nearestWrapYear(p.get("year"), years);
   const demo = p.get("demo") === "1";
+  /* the account is typed, not authorised: everything the deck reads is public, so
+     a username is the whole permission. `/api/auth/*` stays in the tree for anyone
+     who self-hosts and wants the higher rate limit, but nothing in this UI sends
+     anybody there. */
+  const login = parseHandle(p.get("user") ?? "") ?? (p.get("user") ?? "").trim();
   const [phase, setPhase] = useState<Phase>({ s: "loading", year });
   const [progress, setProgress] = useState<HarvestProgress | null>(null);
   const runId = useRef(0);
 
   const run = useCallback(
-    async (target: number, asDemo: boolean, token: number) => {
+    async (target: number, asDemo: boolean, handle: string, token: number) => {
       const alive = () => runId.current === token;
       setPhase({ s: "loading", year: target });
       setProgress(null);
@@ -49,12 +73,8 @@ export function App() {
         return;
       }
 
-      const session = await fetch("/api/auth/session", { cache: "no-store" })
-        .then((r) => r.json())
-        .catch(() => null) as { connected?: boolean } | null;
-      if (!alive()) return;
-      if (!session?.connected) {
-        setPhase({ s: "connect", year: target });
+      if (!handle) {
+        setPhase({ s: "ask", year: target });
         return;
       }
 
@@ -62,19 +82,31 @@ export function App() {
         const stats = await harvest({
           client: new GhClient(),
           year: target,
+          login: handle,
           onProgress: (p) => {
             if (alive()) setProgress(p);
           },
         });
         if (!alive()) return;
         if (!stats.repos.length) {
-          setPhase({ s: "error", key: "errors.empty", year: target });
+          /* an empty year and an empty meter look identical here, and only one of
+             them is fixed by waiting. when the harvest stopped because GitHub ran
+             out of gives, say that — "no commits this year" would tell somebody
+             they were idle in a year they were only rate limited in */
+          const left = stats.coverage.rateLimitRemaining;
+          const drained = left !== null && left <= 3;
+          setPhase({
+            s: "error",
+            key: drained ? "errors.rateLimit" : "errors.empty",
+            year: target,
+            login: handle,
+          });
           return;
         }
         setPhase({ s: "ready", stats });
       } catch (err) {
         if (!alive()) return;
-        setPhase({ s: "error", key: errorKey(err), year: target });
+        setPhase({ s: "error", key: errorKey(err), year: target, login: handle });
       }
     },
     [],
@@ -87,17 +119,17 @@ export function App() {
     const token = ++runId.current;
     let left = false;
     const raf = requestAnimationFrame(() => {
-      if (!left) void run(year, demo, token);
+      if (!left) void run(year, demo, login, token);
     });
     return () => {
       left = true;
       cancelAnimationFrame(raf);
     };
-  }, [urlRead, year, demo, run]);
+  }, [urlRead, year, demo, login, run]);
 
   const start = useCallback(
-    (target: number, asDemo: boolean) => {
-      void run(target, asDemo, ++runId.current);
+    (target: number, asDemo: boolean, handle: string) => {
+      void run(target, asDemo, handle, ++runId.current);
     },
     [run],
   );
@@ -106,50 +138,93 @@ export function App() {
     return <Loader progress={progress} year={phase.year} />;
   }
 
-  const connectHref = `/api/auth/github/start?return=${encodeURIComponent(
-    `/wrap?year=${phase.s === "connect" || phase.s === "error" ? phase.year : year}`,
-  )}`;
-
-  if (phase.s === "connect") {
+  if (phase.s === "ask") {
     return (
       <Screen
-        title={t("errors.notConnected")}
+        title={t("errors.noUser")}
         body={t("hero.note")}
-        actions={
-          <>
-            <a className="btn-primary" href={connectHref}>
-              {t("errors.connect")}
-            </a>
-            <button type="button" className="btn-ghost" onClick={() => start(year, true)}>
-              {t("errors.tryDemo")}
-            </button>
-          </>
-        }
+        actions={<HandleForm year={phase.year} />}
       />
     );
   }
 
   if (phase.s === "error") {
-    const vars = phase.key === "errors.empty" ? { year: phase.year } : undefined;
+    const vars = { year: phase.year, login: phase.login ?? "" };
     return (
       <Screen
         title={t(phase.key, vars)}
         body={L<string>("loading.tips")[0]}
         actions={
-          <>
-            <button type="button" className="btn-primary" onClick={() => start(phase.year, false)}>
-              {t("loading.retry")}
-            </button>
-            <button type="button" className="btn-ghost" onClick={() => start(phase.year, true)}>
+          <div className="mt-1 flex flex-wrap justify-center gap-3">
+            {phase.login ? (
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => start(phase.year, false, phase.login ?? "")}
+              >
+                {t("loading.retry")}
+              </button>
+            ) : (
+              <HandleForm year={phase.year} />
+            )}
+            <button type="button" className="btn-ghost" onClick={() => start(phase.year, true, "")}>
               {t("errors.tryDemo")}
             </button>
-          </>
+          </div>
         }
       />
     );
   }
 
   return <Deck stats={phase.stats} />;
+}
+
+/**
+ * The one field this app needs. It takes a username or a pasted profile link,
+ * because people copy the link, and the year rides along so a retry lands on the
+ * same window they picked.
+ */
+function HandleForm({ year }: { year: number }) {
+  const { t } = useT();
+  const [value, setValue] = useState("");
+  const [bad, setBad] = useState(false);
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const handle = parseHandle(value);
+    if (!handle) {
+      setBad(true);
+      return;
+    }
+    goToWrap(`user=${encodeURIComponent(handle)}&year=${year}`);
+  };
+
+  return (
+    <form onSubmit={submit} className="mt-1 flex w-full max-w-sm flex-col gap-2.5">
+      <label className="text-left text-[0.78rem] tracking-[0.1em] uppercase text-[var(--muted)]">
+        {t("picker.handleLabel")}
+      </label>
+      <div className="flex gap-2.5">
+        <input
+          value={value}
+          onChange={(e) => {
+            setValue(e.target.value);
+            setBad(false);
+          }}
+          placeholder={t("picker.handlePh")}
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          aria-invalid={bad}
+          className="min-w-0 flex-1 rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] px-4 py-3 font-mono text-[0.95rem] text-white outline-none transition-colors focus:border-white/45"
+        />
+        <button type="submit" className="btn-primary shrink-0">
+          {t("picker.confirm")}
+        </button>
+      </div>
+      {bad ? <p className="text-left text-[0.8rem] text-[#ff8f8f]">{t("picker.handleBad")}</p> : null}
+    </form>
+  );
 }
 
 function Screen({

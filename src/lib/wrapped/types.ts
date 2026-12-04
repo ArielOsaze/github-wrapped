@@ -38,6 +38,42 @@ export interface LanguageSlice {
   share: number;
 }
 
+/**
+ * Proof of how long the person has been coding. The account creation date is the
+ * weakest of these — it says when they signed up, not when they started — so the
+ * beat prefers an actual commit and only falls back to the account.
+ */
+export interface HistorySince {
+  /** oldest public commit we could find, ISO */
+  oldestCommitAt: string | null;
+  /** when the account's oldest public repository was created, ISO */
+  oldestRepoAt: string | null;
+}
+
+/**
+ * The after-midnight hour, counted per night instead of per calendar day: a
+ * commit at 01.00 on Tuesday belongs to Monday's night, so a run of nights means
+ * something a run of days does not.
+ */
+export interface NightActivity {
+  /** commits between 23.00 and 04.59 */
+  commits: number;
+  /** the ones past midnight proper */
+  deep: number;
+  /** how many separate nights carried a commit */
+  nights: number;
+  longestRun: number;
+  runStart: string | null;
+}
+
+/** someone else whose work crossed paths with yours */
+export interface Collaborator {
+  login: string;
+  /** shared threads and pushes, as far as the event feed can see */
+  hits: number;
+  via: "pr" | "issue" | "review" | "repo";
+}
+
 export interface PersonaSignals {
   commits: number;
   activeDays: number;
@@ -83,6 +119,11 @@ export interface WrappedStats {
   languages: LanguageSlice[];
   topLanguage: LanguageSlice | null;
 
+  /** what the account can prove about the years before this one */
+  history: HistorySince;
+  /** the people who show up beside your name, busiest first */
+  coworkers: Collaborator[];
+
   /** 0-23 -> commit count */
   hourHistogram: number[];
   /** 0=Mon .. 6=Sun -> commit count */
@@ -100,6 +141,8 @@ export interface WrappedStats {
   lastCommitAt: string | null;
   /** month index 0-11 -> commit count */
   monthHistogram: number[];
+  /** the after-midnight half of the year */
+  night: NightActivity;
 
   signals: PersonaSignals;
   coverage: Coverage;

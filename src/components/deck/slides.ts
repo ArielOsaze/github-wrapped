@@ -18,10 +18,13 @@ export type Beat =
   | "language"
   | "stack"
   | "repo"
+  | "home"
   | "streak"
   | "hours"
+  | "night"
   | "lines"
   | "shipping"
+  | "peers"
   | "taste"
   | "born"
   | "age"
@@ -65,6 +68,19 @@ export type Slide =
       board: { full: string; commits: number; language: string | null; color: string }[];
     })
   | (Frame & {
+      kind: "home";
+      /** the second busiest repository: where the side work actually lived */
+      full: string;
+      commits: number;
+      /** its share of every commit this year */
+      share: number;
+      desc: string | null;
+      language: string | null;
+      color: string;
+      /** home base commits, for the distance between the two doors */
+      first: number;
+    })
+  | (Frame & {
       kind: "streak";
       streak: number;
       start: string | null;
@@ -87,6 +103,20 @@ export type Slide =
       sampled: number;
       partial: boolean;
     })
+  | (Frame & {
+      kind: "night";
+      commits: number;
+      /** the ones past midnight proper */
+      deep: number;
+      /** share of every commit we could time-stamp */
+      share: number;
+      nights: number;
+      run: number;
+      runStart: string | null;
+      /** the hour the person is still shipping at, when the night started */
+      lateHour: number | null;
+      partial: boolean;
+    })
   | (Frame & { kind: "lines"; add: number | null; del: number | null; cleaner: boolean })
   | (Frame & {
       kind: "shipping";
@@ -95,6 +125,12 @@ export type Slide =
       issues: number;
       reviews: number;
       mergeRate: number;
+    })
+  | (Frame & {
+      kind: "peers";
+      people: { login: string; hits: number; via: "pr" | "issue" | "review" | "repo" }[];
+      reviews: number;
+      merged: number;
     })
   | (Frame & {
       kind: "taste";
@@ -112,8 +148,9 @@ export type Slide =
       joinedLabel: string;
       /** one tick per calendar year the history spans, oldest first */
       ticks: number[];
-      /** which of the two honest beginnings this is built from */
-      source: "account" | "push";
+      /** which of the honest beginnings this is built from: a real commit beats a
+          repository, and a repository beats the day the account was made */
+      source: "commit" | "repo" | "account";
       stage: string;
     })
   | (Frame & {
@@ -135,7 +172,12 @@ export type Slide =
       days: number;
       streak: number;
       language: string | null;
+      langPct: number;
       persona: string;
+      /** the year's twelve months, commit counts first to last */
+      monthCounts: number[];
+      monthNames: readonly string[];
+      peakMonth: number;
     });
 
 /**
@@ -222,6 +264,22 @@ export function buildSlides(stats: WrappedStats, locale: Locale): Slide[] {
     });
   }
 
+  const second = stats.repos[1];
+  if (second && second.commits >= 10) {
+    out.push({
+      kind: "home",
+      a: "#2fbf9f",
+      b: "#06231f",
+      full: second.full,
+      commits: second.commits,
+      share: stats.commits ? second.commits / stats.commits : 0,
+      desc: second.description,
+      language: second.language,
+      color: languageColor(second.language ?? ""),
+      first: home?.commits ?? second.commits,
+    });
+  }
+
   out.push({
     kind: "streak",
     a: "#f43f5e",
@@ -250,6 +308,31 @@ export function buildSlides(stats: WrappedStats, locale: Locale): Slide[] {
     partial: stats.coverage.sampled,
   });
 
+  /* The night is its own beat even though the hour dial just showed it: one is
+     when you are loudest, this is how late you were willing to be. Only runs
+     when the window actually carried commits. */
+  const timed = stats.hourHistogram.reduce((s, v) => s + v, 0);
+  if (timed > 0 && stats.night.commits > 0) {
+    let lateHour: number | null = null;
+    for (const h of [23, 0, 1, 2, 3, 4]) {
+      if (!stats.hourHistogram[h]) continue;
+      if (lateHour === null || stats.hourHistogram[h] > stats.hourHistogram[lateHour]) lateHour = h;
+    }
+    out.push({
+      kind: "night",
+      a: "#5468ff",
+      b: "#05070f",
+      commits: stats.night.commits,
+      deep: stats.night.deep,
+      share: stats.night.commits / timed,
+      nights: stats.night.nights,
+      run: stats.night.longestRun,
+      runStart: stats.night.runStart,
+      lateHour,
+      partial: stats.coverage.sampled,
+    });
+  }
+
   out.push({
     kind: "lines",
     a: "#7c3aed",
@@ -272,6 +355,20 @@ export function buildSlides(stats: WrappedStats, locale: Locale): Slide[] {
     reviews: stats.reviewsGiven,
     mergeRate: stats.prsOpened ? Math.round((stats.prsMerged / stats.prsOpened) * 100) : 0,
   });
+
+  /* Pull requests count the work; this names the people. It only exists when the
+     event feed actually saw somebody else, and the card says the feed is a recent
+     window rather than pretending to know a whole year of colleagues. */
+  if (stats.coworkers.length) {
+    out.push({
+      kind: "peers",
+      a: "#ff9f43",
+      b: "#4a1230",
+      people: stats.coworkers.slice(0, 5),
+      reviews: stats.reviewsGiven,
+      merged: stats.prsMerged,
+    });
+  }
 
   if (stats.starsGiven > 0 || stats.starsOnOwned > 0) {
     out.push({
@@ -298,15 +395,28 @@ export function buildSlides(stats: WrappedStats, locale: Locale): Slide[] {
     year: stats.year,
   });
 
-  const start = codingStart(stats);
+  const ageTo = Date.UTC(stats.year + 1, 0, 1) - 1;
+  const span = (ms: number) => Math.max(0, Math.floor((ageTo - ms) / 86_400_000));
+  let start = codingStart(stats);
   if (start) {
     /* counted to the last day of the year being wrapped, not to today: a deck
        about 2024 has to give the same answer whether it is opened now or in
        three years, and a birthday is a whole number, so the months ride beside
        it rather than inside it */
-    const to = Date.UTC(stats.year + 1, 0, 1) - 1;
-    const days = Math.max(0, Math.floor((to - start.ms) / 86_400_000));
-    const years = Math.floor(days / 365.25);
+    let days = span(start.ms);
+    let years = Math.floor(days / 365.25);
+    /* A commit trail that starts inside the wrapped year prints "0 tahun", which
+       reads as a broken card instead of as news. When that happens the account is
+       the fairer floor, and the beat says it came from the account. */
+    const account = stats.identity.createdAt ? Date.parse(stats.identity.createdAt) : NaN;
+    if (years < 1 && Number.isFinite(account) && account < start.ms) {
+      const accountYears = Math.floor(span(account) / 365.25);
+      if (accountYears >= 1) {
+        start = { ms: account, source: "account" };
+        days = span(account);
+        years = accountYears;
+      }
+    }
     const joined = new Date(start.ms);
     const joinedYear = joined.getUTCFullYear();
     out.push({
@@ -354,8 +464,10 @@ export function buildSlides(stats: WrappedStats, locale: Locale): Slide[] {
 
   out.push({
     kind: "summary",
-    a: "#14141f",
-    b: "#05050a",
+    /* the closing card is the one that leaves the app, so it wears the deck's
+       loudest pair instead of near-black: the recap has to look like an event */
+    a: "#ee1d52",
+    b: "#5b2be0",
     name: stats.identity.name ?? stats.identity.login,
     login: stats.identity.login,
     avatar: stats.identity.avatarUrl,
@@ -365,7 +477,11 @@ export function buildSlides(stats: WrappedStats, locale: Locale): Slide[] {
     days: stats.activeDays,
     streak: stats.longestStreak,
     language: stats.topLanguage?.name ?? null,
+    langPct: Math.round((stats.topLanguage?.share ?? 0) * 100),
     persona: t(`persona.${pid}.name`),
+    monthCounts: stats.monthHistogram,
+    monthNames: locale === "id" ? MONTHS_ID : MONTHS,
+    peakMonth: stats.busiestMonth,
   });
 
   return out;
@@ -399,18 +515,25 @@ function dayField(stats: WrappedStats): number[][] {
 }
 
 /**
- * Where a coding history can be proved to start. The account is the honest
- * answer; a repo's first recorded push is the fallback, and the beat says which
- * one it used rather than dressing the second up as the first.
+ * How long this person has been coding, read off the work. A registration date is
+ * the weakest proof available: an account can sit half-empty for five years, and a
+ * card that prints "7 tahun" off a signup talks about GitHub, not about the
+ * person. So an oldest public commit wins, the first repository they published
+ * comes next, and the account only speaks when neither turned up. The beat prints
+ * which one it used.
  */
-function codingStart(stats: WrappedStats): { ms: number; source: "account" | "push" } | null {
+function codingStart(stats: WrappedStats): { ms: number; source: "commit" | "repo" | "account" } | null {
+  const commit = stats.history?.oldestCommitAt ? Date.parse(stats.history.oldestCommitAt) : NaN;
+  if (Number.isFinite(commit)) return { ms: commit, source: "commit" };
+  const repo = stats.history?.oldestRepoAt ? Date.parse(stats.history.oldestRepoAt) : NaN;
+  if (Number.isFinite(repo)) return { ms: repo, source: "repo" };
+  const owned = stats.repos
+    .map((r) => (r.createdAt ? Date.parse(r.createdAt) : NaN))
+    .filter((n) => Number.isFinite(n));
+  if (owned.length) return { ms: Math.min(...owned), source: "repo" };
   const account = stats.identity.createdAt ? Date.parse(stats.identity.createdAt) : NaN;
   if (Number.isFinite(account)) return { ms: account, source: "account" };
-  const pushes = stats.repos
-    .map((r) => (r.firstPushAt ? Date.parse(r.firstPushAt) : NaN))
-    .filter((n) => Number.isFinite(n));
-  if (!pushes.length) return null;
-  return { ms: Math.min(...pushes), source: "push" };
+  return null;
 }
 
 /** one mark per calendar year, oldest first, so the strip is a span, not a count */

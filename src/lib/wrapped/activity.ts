@@ -24,6 +24,24 @@ export interface Activity {
   streakStart: string | null;
   firstCommitAt: string | null;
   lastCommitAt: string | null;
+  night: NightRoll;
+}
+
+/** the 23.00–04.59 window, counted per night rather than per calendar day */
+export interface NightRoll {
+  commits: number;
+  /** the ones past midnight proper */
+  deep: number;
+  nights: number;
+  longestRun: number;
+  runStart: string | null;
+}
+
+/** the night a timestamp belongs to: 01.30 on Tuesday is Monday's night */
+function nightKey(iso: string): string {
+  const d = new Date(iso);
+  if (d.getHours() < 5) d.setDate(d.getDate() - 1);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
 export function argMax(arr: number[]): number {
@@ -62,9 +80,12 @@ export function longestStreak(days: Record<string, number>): {
 export function rollupActivity(stamps: string[], year: number): Activity {
   const sorted = [...stamps].filter(Boolean).sort();
   const dayHistogram: Record<string, number> = {};
+  const nightDays: Record<string, number> = {};
   const hourHistogram = Array(24).fill(0);
   const weekdayHistogram = Array(7).fill(0);
   const monthHistogram = Array(12).fill(0);
+  let nightCommits = 0;
+  let nightDeep = 0;
 
   for (const iso of sorted) {
     const d = new Date(iso);
@@ -74,9 +95,19 @@ export function rollupActivity(stamps: string[], year: number): Activity {
     hourHistogram[d.getHours()]++;
     weekdayHistogram[(d.getDay() + 6) % 7]++;
     monthHistogram[d.getMonth()]++;
+    // 23.00 through 04.59 is one working window: a deck about staying up needs
+    // the commit at 01.20 as much as the one at 23.40, and neither of them the
+    // eight-hour block of daylight in between
+    if (d.getHours() >= 23 || d.getHours() < 5) {
+      nightCommits++;
+      if (d.getHours() < 5) nightDeep++;
+      const nk = nightKey(iso);
+      nightDays[nk] = (nightDays[nk] ?? 0) + 1;
+    }
   }
 
   const streak = longestStreak(dayHistogram);
+  const nights = longestStreak(nightDays);
   return {
     commits: sorted.filter((iso) => new Date(iso).getFullYear() === year).length,
     dayHistogram,
@@ -91,6 +122,13 @@ export function rollupActivity(stamps: string[], year: number): Activity {
     streakStart: streak.start,
     firstCommitAt: sorted[0] ?? null,
     lastCommitAt: sorted.at(-1) ?? null,
+    night: {
+      commits: nightCommits,
+      deep: nightDeep,
+      nights: Object.keys(nightDays).length,
+      longestRun: nights.length,
+      runStart: nights.start,
+    },
   };
 }
 

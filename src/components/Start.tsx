@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { useT } from "@/components/LocaleProvider";
+import { parseHandle } from "@/lib/wrapped/api";
 
 function PlayGlyph() {
   return (
@@ -18,6 +19,8 @@ function YearPicker({ years, onClose }: { years: number[]; onClose: () => void }
   const { t } = useT();
   const router = useRouter();
   const [year, setYear] = useState(years[0]);
+  const [handle, setHandle] = useState("");
+  const [bad, setBad] = useState(false);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -35,6 +38,16 @@ function YearPicker({ years, onClose }: { years: number[]; onClose: () => void }
   const go = (query: string) => {
     onClose();
     router.push(`/wrap?${query}`);
+  };
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const parsed = parseHandle(handle);
+    if (!parsed) {
+      setBad(true);
+      return;
+    }
+    go(`user=${encodeURIComponent(parsed)}&year=${year}`);
   };
 
 
@@ -56,7 +69,8 @@ function YearPicker({ years, onClose }: { years: number[]; onClose: () => void }
           scroller, and the backdrop keeps its own layer */}
       <div className="absolute inset-0 overflow-y-auto">
         <div className="flex min-h-full items-center justify-center p-3 sm:p-6">
-          <div
+          <form
+            onSubmit={submit}
             role="dialog"
             aria-modal="true"
             aria-labelledby="pick-year"
@@ -69,6 +83,32 @@ function YearPicker({ years, onClose }: { years: number[]; onClose: () => void }
             <p className="mt-1.5 text-[0.9rem] leading-relaxed text-[var(--muted)]">
               {t("picker.sub")}
             </p>
+
+            <div className="mt-5">
+              <label
+                htmlFor="pick-handle"
+                className="block text-[0.7rem] tracking-[0.12em] uppercase text-[var(--muted)]"
+              >
+                {t("picker.handleLabel")}
+              </label>
+              <input
+                id="pick-handle"
+                value={handle}
+                onChange={(e) => {
+                  setHandle(e.target.value);
+                  setBad(false);
+                }}
+                placeholder={t("picker.handlePh")}
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                aria-invalid={bad}
+                className="mt-2 w-full rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] px-4 py-3 font-mono text-[0.95rem] text-white outline-none transition-colors focus:border-white/45"
+              />
+              {bad ? (
+                <p className="mt-2 text-[0.8rem] text-[#ff8f8f]">{t("picker.handleBad")}</p>
+              ) : null}
+            </div>
 
             <fieldset className="mt-5">
               <legend className="sr-only">{t("picker.label")}</legend>
@@ -103,8 +143,12 @@ function YearPicker({ years, onClose }: { years: number[]; onClose: () => void }
               {t("picker.note")}
             </p>
 
+            <p className="mt-4 text-[0.78125rem] leading-relaxed text-[var(--muted)]">
+              {t("picker.limit")}
+            </p>
+
             <div className="mt-5 flex flex-col gap-2.5 sm:flex-row-reverse">
-              <button type="button" className="btn-primary flex-1" onClick={() => go(`year=${year}`)}>
+              <button type="submit" className="btn-primary flex-1">
                 <PlayGlyph />
                 {t("picker.confirm")}
               </button>
@@ -112,7 +156,7 @@ function YearPicker({ years, onClose }: { years: number[]; onClose: () => void }
                 {t("picker.demo")}
               </button>
             </div>
-          </div>
+          </form>
         </div>
       </div>
     </div>,
