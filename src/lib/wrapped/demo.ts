@@ -135,6 +135,10 @@ export function demoStats(year = 2026): WrappedStats {
     history: {
       oldestCommitAt: new Date(year - 6, 4, 21, 20, 12).toISOString(),
       oldestRepoAt: new Date(year - 6, 5, 2, 9, 40).toISOString(),
+      /* two of those six years published nothing, so the experience beat has a
+         quiet year to subtract instead of a flat span */
+      repoYears: [year - 6, year - 5, year - 3, year - 1, year],
+      repoYearsComplete: true,
     },
     coworkers: [
       { login: "ramadhandp", hits: 14, via: "review" },

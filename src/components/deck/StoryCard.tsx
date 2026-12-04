@@ -585,9 +585,15 @@ export function StoryCard({
             after={
               <YearTicks
                 years={slide.ticks}
-                caption={`${c(AGE_SPAN[slide.source], { n: num(slide.days) })}, ${t("deck.age.until", {
-                  year: slide.ticks[slide.ticks.length - 1],
-                })}.`}
+                caption={
+                  `${c(AGE_SPAN[slide.source], { n: num(slide.days) })}` +
+                  /* the number went the quiet years down, so the strip has to say
+                     where they went or the arithmetic looks like a mistake */
+                  (slide.quiet > 0
+                    ? ` — ${c("quiet", { quiet: slide.quiet })}`
+                    : "") +
+                  `, ${t("deck.age.until", { year: slide.ticks[slide.ticks.length - 1] })}.`
+                }
               />
             }
           />

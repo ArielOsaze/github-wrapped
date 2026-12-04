@@ -511,7 +511,13 @@ export async function harvest(opts: HarvestOptions): Promise<WrappedStats> {
       /* commit search skips forks and anything it never indexed */
     }
   }
+  /* The same call answers a second question for free. Sorting the account's own
+     repositories oldest-first and taking a full page means one request returns
+     not only the first one but the years they appeared in — which is what tells a
+     seven-year trail with two quiet years apart from seven years of work. */
   let oldestRepoAt: string | null = null;
+  let repoYears: number[] = [];
+  let repoYearsComplete = false;
   if (within()) {
     try {
       const res = await client.get<{ items?: { created_at?: string }[] }>(
@@ -520,10 +526,19 @@ export async function harvest(opts: HarvestOptions): Promise<WrappedStats> {
           q: `user:${login} fork:false`,
           sort: "created",
           order: "asc",
-          per_page: 1,
+          per_page: 100,
         },
       );
-      oldestRepoAt = res.data?.items?.[0]?.created_at ?? null;
+      const items = res.data?.items ?? [];
+      const years = new Set<number>();
+      for (const item of items) {
+        const at = item.created_at ? Date.parse(item.created_at) : NaN;
+        if (Number.isFinite(at)) years.add(new Date(at).getUTCFullYear());
+      }
+      repoYears = [...years].sort((x, y) => x - y);
+      // a full page means newer repositories were cut, so the list is not a census
+      repoYearsComplete = items.length < 100;
+      oldestRepoAt = items[0]?.created_at ?? null;
     } catch {
       /* the account may own nothing searchable */
     }
@@ -634,7 +649,7 @@ export async function harvest(opts: HarvestOptions): Promise<WrappedStats> {
     starsGiven,
     languages,
     topLanguage: languages[0] ?? null,
-    history: { oldestCommitAt, oldestRepoAt },
+    history: { oldestCommitAt, oldestRepoAt, repoYears, repoYearsComplete },
     coworkers,
     hourHistogram: act.hourHistogram,
     weekdayHistogram: act.weekdayHistogram,

@@ -48,6 +48,10 @@ export interface HistorySince {
   oldestCommitAt: string | null;
   /** when the account's oldest public repository was created, ISO */
   oldestRepoAt: string | null;
+  /** calendar years that hold at least one repository the account published */
+  repoYears: number[];
+  /** false when the page was full, so the year list is a cut and not a census */
+  repoYearsComplete: boolean;
 }
 
 /**

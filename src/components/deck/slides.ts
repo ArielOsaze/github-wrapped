@@ -141,8 +141,10 @@ export type Slide =
   | (Frame & { kind: "born"; created: number; kept: number; keptPct: number; year: number })
   | (Frame & {
       kind: "age";
-      /** completed years of the coding history */
+      /** completed years of the coding history, quiet years already taken off */
       years: number;
+      /** calendar years inside the span that left no public trace at all */
+      quiet: number;
       days: number;
       /** "Agustus 2023" in the deck's own language */
       joinedLabel: string;
@@ -419,16 +421,24 @@ export function buildSlides(stats: WrappedStats, locale: Locale): Slide[] {
     }
     const joined = new Date(start.ms);
     const joinedYear = joined.getUTCFullYear();
+    /* the span is not the experience. a trail that starts in 2019 and publishes
+       nothing until 2025 did not spend six years coding, so the years that left
+       no public trace come off the number — and only when the repository list is
+       a census rather than a cut page, because a missing year we never looked at
+       is not a quiet year */
+    const quiet = quietYears(stats, joinedYear);
+    const counted = years >= 1 ? Math.max(1, years - quiet) : years;
     out.push({
       kind: "age",
       a: "#d98b2b",
       b: "#7a2f4f",
-      years,
+      years: counted,
+      quiet,
       days,
       joinedLabel: `${(locale === "id" ? MONTHS_ID : MONTHS)[joined.getUTCMonth()]} ${joinedYear}`,
       ticks: yearTicks(joinedYear, stats.year),
       source: start.source,
-      stage: t(`deck.age.stages.${stageKey(years)}`),
+      stage: t(`deck.age.stages.${stageKey(counted)}`),
     });
   }
 
@@ -534,6 +544,28 @@ function codingStart(stats: WrappedStats): { ms: number; source: "commit" | "rep
   const account = stats.identity.createdAt ? Date.parse(stats.identity.createdAt) : NaN;
   if (Number.isFinite(account)) return { ms: account, source: "account" };
   return null;
+}
+
+/**
+ * Calendar years inside the trail that produced nothing anybody can see: no
+ * repository was published that year, and no repository published that year still
+ * exists in the year's own list. Only answered when the repository search came
+ * back as a full census — a cut page hides years, and a hidden year is not an
+ * idle one.
+ */
+function quietYears(stats: WrappedStats, fromYear: number): number {
+  const h = stats.history;
+  if (!h?.repoYears.length || !h.repoYearsComplete) return 0;
+  const trace = new Set(h.repoYears);
+  for (const r of stats.repos) {
+    const at = r.createdAt ? Date.parse(r.createdAt) : NaN;
+    if (Number.isFinite(at)) trace.add(new Date(at).getUTCFullYear());
+  }
+  trace.add(fromYear);
+  if (stats.commits > 0) trace.add(stats.year);
+  let quiet = 0;
+  for (let y = fromYear + 1; y <= stats.year; y++) if (!trace.has(y)) quiet++;
+  return quiet;
 }
 
 /** one mark per calendar year, oldest first, so the strip is a span, not a count */
