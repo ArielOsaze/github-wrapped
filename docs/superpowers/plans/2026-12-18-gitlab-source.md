@@ -160,7 +160,7 @@ Expected: 1 passed. Kalau gagal karena alias, periksa nama file (`vitest.config.
 - [ ] **Step 6: Gate + commit**
 
 ```bash
-npx tsc --noEmit && npm run lint && npm run build
+npx tsc --noEmit && npm run lint && npm test && npm run build
 git add package.json package-lock.json vitest.config.mts test/derive.test.ts
 git commit -m "Add a test harness for the deck's derived statistics"
 ```
@@ -325,7 +325,7 @@ Expected: 6 PASS.
 - [ ] **Step 5: Gate + commit**
 
 ```bash
-npx tsc --noEmit && npm run lint
+npx tsc --noEmit && npm run lint && npm test && npm run build
 git add src/lib/wrapped/derive.ts test/derive.test.ts
 git commit -m "Weigh activity points before the deck's time rollup"
 ```
