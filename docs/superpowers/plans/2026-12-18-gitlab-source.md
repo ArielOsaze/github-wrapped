@@ -320,7 +320,7 @@ export function deriveActivity(points: ActivityPoint[], year: number): DerivedAc
 - [ ] **Step 4: Jalankan uji**
 
 Run: `npx vitest run test/derive.test.ts`
-Expected: 6 PASS.
+Expected: semua pass. Setelah Task 1 file ini berisi lima kasus, jadi tambahannya lima lagi menjadi 10 — angka persisnya mengikuti isi file, bukan angka di sini.
 
 - [ ] **Step 5: Gate + commit**
 
@@ -377,7 +377,7 @@ Lalu di dalam `interface WrappedStats`, sesudah baris `identity: Identity;` (`ty
 
 - [ ] **Step 2: Isi di kedua pembuat `WrappedStats`**
 
-`harvest.ts:634` — dalam object return, sesudah baris `identity,`:
+`harvest.ts:633` — dalam object return, sesudah baris `identity,`:
 
 ```ts
     source: "github",
