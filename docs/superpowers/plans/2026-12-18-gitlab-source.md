@@ -35,7 +35,7 @@
 
 | File | Status | Tanggung jawab |
 |---|---|---|
-| `vitest.config.ts` | baru | `test/**/*.test.ts` di node, alias `@/` → `./src/`, `TZ=UTC` |
+| `vitest.config.mts` | baru | `test/**/*.test.ts` di node, alias `@/` → `./src/`, `TZ=UTC` |
 | `test/harness.ts` | baru | stub `fetch` untuk proxy, pembuat `Response`, log jalur upstream |
 | `test/derive.test.ts` | baru | matematik waktu berbobot + ekuivalensi `rollupActivity` |
 | `test/collectGitHub.test.ts` + `test/__golden__/github-deck.json` | baru | golden: hasil panen GitHub identik sebelum/sesudah pindah |
@@ -67,7 +67,7 @@
 ### Task 1: Harness uji
 
 **Files:**
-- Create: `vitest.config.ts`, `test/derive.test.ts`
+- Create: `vitest.config.mts`, `test/derive.test.ts`
 - Modify: `package.json` blok `"scripts"`
 
 **Interfaces:**
@@ -86,7 +86,14 @@ dengan `ERESOLVE`. v4 menerima `^20 || ^22 || >=24`. Alternatifnya (`--force`, `
 atau menaikkan `@types/node`) semuanya melanggar "satu devDependency baru", jadi nama versi ini wajib
 dipertahankan di todo task berikutnya.
 
-- [ ] **Step 2: Tulis `vitest.config.ts`**
+- [ ] **Step 2: Tulis `vitest.config.mts`**
+
+Ekstensi `.mts` bukan hiasan: `package.json` tidak declare `"type": "module"`, jadi Vite memuat
+`vitest.config.ts` sebagai CommonJS dan mencetak warning forward-compat di **setiap** `npm test`
+("ESM syntax in a file loaded as CommonJS"). `tsconfig.json:31` sudah memasukkan `**/*.mts`, jadi
+gerbang `tsc --noEmit` tetap mengawasi file ini, dan `vitest run` menemukannya tanpa konfigurasi lagi.
+Menyembunyikannya dengan `VITE_CONFIG_NATIVE_IGNORE_WARNING` berarti menyimpan kerusakan yang sudah
+dijadwalkan (Vite major berikutnya memindahkan loader ke native) daripada menghapusnya.
 
 ```ts
 import { fileURLToPath } from "node:url";
@@ -148,13 +155,13 @@ describe("rollupActivity", () => {
 - [ ] **Step 5: Jalankan**
 
 Run: `npm test`
-Expected: 1 passed. Kalau gagal karena alias, periksa nama file (`vitest.config.ts` di root, bukan `vitest.config.ts.txt`).
+Expected: 1 passed. Kalau gagal karena alias, periksa nama file (`vitest.config.mts` di root, bukan `vitest.config.mts.txt`).
 
 - [ ] **Step 6: Gate + commit**
 
 ```bash
 npx tsc --noEmit && npm run lint && npm run build
-git add package.json package-lock.json vitest.config.ts test/derive.test.ts
+git add package.json package-lock.json vitest.config.mts test/derive.test.ts
 git commit -m "Add a test harness for the deck's derived statistics"
 ```
 
@@ -1794,7 +1801,7 @@ dan di object `coverage`: `reposSkipped: unnamed,`.
 - [ ] **Step 8: Jalankan uji**
 
 Run: `npx vitest run test/collectGitLab.test.ts`
-Expected: 9 PASS. Kalau `peakHour` bukan 23, `TZ=UTC` dari Task 1 tidak terpakai — periksa `test.env` di `vitest.config.ts`. Kalau `stats.repos[0].commits` bukan 5, bobot `push_data.commit_count` tidak dipakai.
+Expected: 9 PASS. Kalau `peakHour` bukan 23, `TZ=UTC` dari Task 1 tidak terpakai — periksa `test.env` di `vitest.config.mts`. Kalau `stats.repos[0].commits` bukan 5, bobot `push_data.commit_count` tidak dipakai.
 
 - [ ] **Step 9: Gate + commit**
 
