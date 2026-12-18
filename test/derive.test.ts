@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { rollupActivity } from "@/lib/wrapped/activity";
+import { deriveActivity, type ActivityPoint } from "@/lib/wrapped/derive";
 
 const YEAR = 2026;
 
@@ -80,7 +81,8 @@ describe("rollupActivity", () => {
     expect(act.streakStart).toBe(`${YEAR}-03-04`);
     // the Sunday/Monday pair is the value of this case: Sunday is where getDay()
     // returns 0, so the (getDay() + 6) % 7 shift maps it to index 6 and Monday 03-09
-    // (getDay() = 1) to index 0 — a naive getDay() - 1 would index -1 and crash
+    // (getDay() = 1) to index 0 — a naive getDay() - 1 would not crash: it writes
+    // a "-1" own property holding NaN, and the toEqual array comparison catches it
     expect(act.weekdayHistogram).toEqual([1, 0, 1, 2, 0, 0, 1]);
     expect(act.peakWeekday).toBe(3);
   });
@@ -111,5 +113,69 @@ describe("rollupActivity", () => {
     // it lives in its own case so a removed guard fails here, not as a broken
     // hour bucket in every rollup case above
     expect(Intl.DateTimeFormat().resolvedOptions().timeZone).toBe("UTC");
+  });
+});
+
+const stamps = [
+  `${YEAR}-01-04T09:00:00`,
+  `${YEAR}-01-05T23:30:00`,
+  `${YEAR}-02-11T02:10:00`,
+  `${YEAR}-02-12T02:10:00`,
+  `${YEAR}-02-13T02:10:00`,
+  `${YEAR}-07-01T14:00:00`,
+];
+
+const asPoints = (repo: string): ActivityPoint[] => stamps.map((at) => ({ repo, at }));
+
+describe("deriveActivity", () => {
+  it("agrees with rollupActivity when every point weighs one", () => {
+    const points = deriveActivity(asPoints("g/p"), YEAR);
+    expect(points).toMatchObject(rollupActivity(stamps, YEAR));
+  });
+
+  it("counts a push carrying several commits", () => {
+    const act = deriveActivity(
+      [{ repo: "g/p", at: `${YEAR}-05-05T18:00:00`, weight: 4 }],
+      YEAR,
+    );
+    expect(act.commits).toBe(4);
+    expect(act.activeDays).toBe(1);
+    expect(act.perRepo.get("g/p")).toBe(4);
+  });
+
+  it("drops points outside the wrapped year instead of counting them", () => {
+    const act = deriveActivity(
+      [
+        { repo: "g/p", at: `${YEAR}-05-05T18:00:00`, weight: 2 },
+        { repo: "g/q", at: `${YEAR - 1}-05-05T18:00:00`, weight: 9 },
+      ],
+      YEAR,
+    );
+    expect(act.commits).toBe(2);
+    expect(act.perRepo.size).toBe(1);
+  });
+
+  it("keeps line totals only when some point carried them", () => {
+    const withLines = deriveActivity(
+      [{ repo: "g/p", at: `${YEAR}-05-05T18:00:00`, lines: { add: 30, del: 10 } }],
+      YEAR,
+    );
+    expect(withLines).toMatchObject({ additions: 30, deletions: 10, linesKnown: true });
+    expect(deriveActivity(asPoints("g/p"), YEAR)).toMatchObject({
+      additions: 0,
+      deletions: 0,
+      linesKnown: false,
+    });
+  });
+
+  it("normalizes the repo key so My/Proj and my/proj are one repo", () => {
+    const act = deriveActivity(
+      [
+        { repo: "My/Proj", at: `${YEAR}-05-05T18:00:00` },
+        { repo: "my/proj", at: `${YEAR}-05-06T18:00:00` },
+      ],
+      YEAR,
+    );
+    expect([...act.perRepo.values()]).toEqual([2]);
   });
 });
