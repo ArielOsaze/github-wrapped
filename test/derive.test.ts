@@ -31,6 +31,11 @@ describe("rollupActivity", () => {
     expect(act.busiestMonth).toBe(2);
     expect(act.hourHistogram[10]).toBe(2);
     expect(act.hourHistogram[1]).toBe(1);
+    // index 0 is Monday, not Sunday: the (getDay() + 6) % 7 shift at activity.ts:96
+    // makes this histogram Monday-first, so the array cell is not the weekday number
+    expect(act.weekdayHistogram).toEqual([0, 0, 1, 1, 1, 0, 0]);
+    expect(act.peakWeekday).toBe(2);
+    expect(act.peakHour).toBe(10);
   });
 
   it("ignores an out-of-year stamp for every bucket but leaves it in the range", () => {
@@ -43,7 +48,7 @@ describe("rollupActivity", () => {
     expect(act.longestStreak).toBe(1);
     expect(act.dayHistogram).toEqual({ [`${YEAR}-07-09`]: 1 });
     expect(act.busiestMonth).toBe(6);
-    // the deck reads this pair as "your first and last commit of the record"
+    // the range is deliberately not year-filtered; no slide or i18n key reads this pair today
     expect(act.firstCommitAt).toBe(`${YEAR}-07-09T14:00:00`);
     expect(act.lastCommitAt).toBe(`${YEAR + 1}-01-02T03:00:00`);
     // a 03.00 stamp from the other year must not create a night here
@@ -51,7 +56,7 @@ describe("rollupActivity", () => {
     expect(act.night.nights).toBe(0);
   });
 
-  it("splits the night window at its exact edges and per calendar week", () => {
+  it("splits the night window at its exact edges and breaks a run on a calendar gap", () => {
     const act = rollupActivity(
       [
         `${YEAR}-03-04T23:30:00`,
@@ -73,6 +78,11 @@ describe("rollupActivity", () => {
     // and the calendar streak breaks on the same gap
     expect(act.longestStreak).toBe(2);
     expect(act.streakStart).toBe(`${YEAR}-03-04`);
+    // the Sunday/Monday pair is the value of this case: Sunday is where getDay()
+    // returns 0, so the (getDay() + 6) % 7 shift maps it to index 6 and Monday 03-09
+    // (getDay() = 1) to index 0 — a naive getDay() - 1 would index -1 and crash
+    expect(act.weekdayHistogram).toEqual([1, 0, 1, 2, 0, 0, 1]);
+    expect(act.peakWeekday).toBe(3);
   });
 
   it("rolls up an empty year without inventing a streak or a night", () => {
@@ -90,5 +100,16 @@ describe("rollupActivity", () => {
       longestRun: 0,
       runStart: null,
     });
+    // the histograms are always full-length zero arrays, so argMax lands on the
+    // first cell rather than throwing or inventing a peak somewhere mid-range
+    expect(act.peakHour).toBe(0);
+    expect(act.peakWeekday).toBe(0);
+  });
+
+  it("pins the harness clock zone so hour buckets are not machine-dependent", () => {
+    // this guards env: { TZ: "UTC" } in vitest.config.mts, not rollupActivity itself;
+    // it lives in its own case so a removed guard fails here, not as a broken
+    // hour bucket in every rollup case above
+    expect(Intl.DateTimeFormat().resolvedOptions().timeZone).toBe("UTC");
   });
 });
