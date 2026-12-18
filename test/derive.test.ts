@@ -129,8 +129,8 @@ const asPoints = (repo: string): ActivityPoint[] => stamps.map((at) => ({ repo, 
 
 describe("deriveActivity", () => {
   it("agrees with rollupActivity when every point weighs one", () => {
-    const points = deriveActivity(asPoints("g/p"), YEAR);
-    expect(points).toMatchObject(rollupActivity(stamps, YEAR));
+    const derived = deriveActivity(asPoints("g/p"), YEAR);
+    expect(derived).toMatchObject(rollupActivity(stamps, YEAR));
   });
 
   it("counts a push carrying several commits", () => {
@@ -153,6 +153,25 @@ describe("deriveActivity", () => {
     );
     expect(act.commits).toBe(2);
     expect(act.perRepo.size).toBe(1);
+    expect(act.perRepo.has("g/q")).toBe(false);
+    // paritas dengan rollupActivity: titik lintas tahun tetap menahan rentang,
+    // dan bobotnya tidak boleh bocor ke satu pun bucket
+    expect(act.firstCommitAt).toBe(`${YEAR - 1}-05-05T18:00:00`);
+    expect(act.dayHistogram).toEqual({ [`${YEAR}-05-05`]: 2 });
+  });
+
+  it("ignores a point without a readable instant and never weighs a broken count", () => {
+    const act = deriveActivity(
+      [
+        { repo: "g/p", at: "" },
+        { repo: "g/p", at: "bukan tanggal" },
+        { repo: "g/p", at: `${YEAR}-05-05T18:00:00`, weight: Number.NaN },
+        { repo: "g/q", at: `${YEAR}-05-06T18:00:00`, weight: Number.POSITIVE_INFINITY },
+      ],
+      YEAR,
+    );
+    expect(act.commits).toBe(2);
+    expect(act.perRepo).toEqual(new Map([["g/p", 1], ["g/q", 1]]));
   });
 
   it("keeps line totals only when some point carried them", () => {
@@ -177,5 +196,7 @@ describe("deriveActivity", () => {
       YEAR,
     );
     expect([...act.perRepo.values()]).toEqual([2]);
+    // yang dijanjikan tipe adalah kunci yang dinormalisasi, bukan yang pertama terlihat
+    expect([...act.perRepo.keys()]).toEqual(["my/proj"]);
   });
 });

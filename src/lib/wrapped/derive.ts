@@ -41,9 +41,14 @@ export function deriveActivity(points: ActivityPoint[], year: number): DerivedAc
   for (const p of points) {
     if (!p.at) continue;
     const when = new Date(p.at);
-    if (Number.isNaN(when.getTime()) || when.getFullYear() !== year) continue;
-    const weight = Math.max(1, Math.round(p.weight ?? 1));
+    if (Number.isNaN(when.getTime())) continue;
+    const w = p.weight ?? 1;
+    const weight = Number.isFinite(w) ? Math.max(1, Math.round(w)) : 1;
+    // Every valid point expands, in-year or not. rollupActivity owns the year filter
+    // for its buckets and deliberately keeps the whole span for firstCommitAt/lastCommitAt,
+    // so dropping an out-of-year point here would quietly move the record range to Jan 1.
     for (let i = 0; i < weight; i++) stamps.push(p.at);
+    if (when.getFullYear() !== year) continue;
     const k = key(p.repo);
     perRepo.set(k, (perRepo.get(k) ?? 0) + weight);
     if (p.lines) {
