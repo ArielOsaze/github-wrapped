@@ -77,8 +77,14 @@
 - [ ] **Step 1: Pasang vitest**
 
 ```bash
-npm i -D vitest
+npm i -D vitest@^4.1.12
 ```
+
+Versi itu dipatok, bukan pilihan rasa: `npm i -D vitest` ambil v5, yang peer range-nya
+`@types/node@"^22.0.0 || >=24.0.0"` — repo ini declare `@types/node: ^20`, jadi instalasinya mati
+dengan `ERESOLVE`. v4 menerima `^20 || ^22 || >=24`. Alternatifnya (`--force`, `--legacy-peer-deps`,
+atau menaikkan `@types/node`) semuanya melanggar "satu devDependency baru", jadi nama versi ini wajib
+dipertahankan di todo task berikutnya.
 
 - [ ] **Step 2: Tulis `vitest.config.ts`**
 
@@ -101,11 +107,12 @@ export default defineConfig({
 });
 ```
 
-- [ ] **Step 3: Tambah skrip `package.json`** — sesudah baris `"lint"`:
+- [ ] **Step 3: Tambah skrip `package.json`** — sesudah baris `"lint"`, yang hari ini baris terakhir di
+  blok `"scripts"` (`package.json:9`), jadi baris penutupnya tidak boleh pakai koma:
 
 ```json
     "test": "vitest run",
-    "test:watch": "vitest",
+    "test:watch": "vitest"
 ```
 
 - [ ] **Step 4: Tulis uji pertama**
